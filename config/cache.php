@@ -1,6 +1,8 @@
 <?php
 
 use Illuminate\Support\Str;
+use App\Models\Admin;
+use App\Models\User;
 
 return [
 
