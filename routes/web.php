@@ -8,9 +8,10 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicAreaWisataController;
 use App\Http\Controllers\TentangKamiController;
 use App\Http\Controllers\TiketController;
-use Illuminate\Support\Facades\Route;
 use App\Models\Tiket;
+use Illuminate\Support\Facades\Route;
 
+// Halaman Beranda
 Route::get('/', function () {
     $tikets = Tiket::query()
         ->where('is_active', true)
@@ -22,6 +23,7 @@ Route::get('/', function () {
     ]);
 })->name('home');
 
+// Halaman Informasi Publik
 Route::get('/area-wisata', [PublicAreaWisataController::class, 'index'])
     ->name('area-wisata.index');
 
@@ -34,45 +36,76 @@ Route::get('/faq', [FaqController::class, 'index'])
 Route::get('/tiket', [TiketController::class, 'index'])
     ->name('tiket.index');
 
-// Register dan login pengunjung
+// Register dan Login Pengunjung
 Route::middleware('guest')->group(function () {
+
     Route::get('/register', [AuthController::class, 'showRegister'])
         ->name('register');
+
     Route::post('/register', [AuthController::class, 'register'])
         ->name('register.store');
 
     Route::get('/login', [AuthController::class, 'showLogin'])
         ->name('login');
+
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.store');
+
 });
 
-// Halaman khusus pengunjung yang sudah login
+// Halaman Khusus Pengunjung yang Sudah Login
 Route::middleware('auth')->group(function () {
+
+    // 1. Menampilkan halaman detail tiket
     Route::get('/pesanan/tiket/{tiket}', [PemesananController::class, 'create'])
         ->name('pesanan.create');
 
+    // 2. Menyimpan pilihan tiket sementara
+    Route::post('/pesanan/data', [PemesananController::class, 'simpanPilihan'])
+        ->name('pesanan.data.store');
+
+    // 3. Menampilkan halaman data pesanan
+    Route::get('/pesanan/data', [PemesananController::class, 'data'])
+        ->name('pesanan.data');
+
+    // 4. Menyimpan pesanan ke database
+    Route::post('/pesanan', [PemesananController::class, 'store'])
+        ->name('pesanan.store');
+        
+    // 5. Menampilkan Halaman Checkout
+    Route::get('/pesanan/{pesanan}/checkout', [PemesananController::class, 'checkout'])
+        ->name('pesanan.checkout');
+
+    // Profil Pengunjung
     Route::get('/profil', [ProfileController::class, 'edit'])
         ->name('profile.edit');
+
     Route::put('/profil', [ProfileController::class, 'update'])
         ->name('profile.update');
 
+    // Logout Pengunjung
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
+
 });
 
-// Login Admin memakai guard admin terpisah
-Route::prefix('admin')->name('admin.')->group(function () {
-    Route::middleware('guest:admin')->group(function () {
-        Route::get('/login', [AdminAuthController::class, 'showLogin'])
-            ->name('login');
-        Route::post('/login', [AdminAuthController::class, 'login'])
-            ->name('login.store');
+// Login Admin Memakai Guard Terpisah
+Route::prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+
+        Route::middleware('guest:admin')->group(function () {
+
+            Route::get('/login', [AdminAuthController::class, 'showLogin'])
+                ->name('login');
+
+            Route::post('/login', [AdminAuthController::class, 'login'])
+                ->name('login.store');
+
+        });
+
+        Route::post('/logout', [AdminAuthController::class, 'logout'])
+            ->middleware('auth:admin')
+            ->name('logout');
+
     });
-
-    Route::post('/logout', [AdminAuthController::class, 'logout'])
-        ->middleware('auth:admin')
-        ->name('logout');
-});
-
-

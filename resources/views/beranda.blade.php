@@ -379,11 +379,18 @@
             }
         }
     </style>
+
 </head>
 <body>
+
+    <!-- NAVBAR -->
     <header class="navbar">
         <a class="logo" href="#beranda" aria-label="Beranda The Village">
-            <img class="brand-logo" src="{{ asset('images/logo-the-village.jpeg') }}" alt="Logo The Village">
+            <img
+                class="brand-logo"
+                src="{{ asset('images/logo-the-village.jpeg') }}"
+                alt="Logo The Village"
+            >
         </a>
 
         <nav class="nav-links">
@@ -404,94 +411,211 @@
         </div>
     </header>
 
+
+    <!-- KONTEN UTAMA -->
     <main class="container">
+
+        <!-- HERO -->
         <section class="hero" id="beranda">
             <img
                 class="hero-photo"
                 src="{{ asset('images/gambar rumah.jpeg') }}"
                 alt="The Village Purwokerto"
             >
+
             <div class="hero-content">
                 <div class="eyebrow">Wisata keluarga</div>
-                <h1>Liburan Seru<br>Bersama Keluarga</h1>
+
+                <h1>
+                    Liburan Seru<br>
+                    Bersama Keluarga
+                </h1>
+
                 <p>
                     Nikmati suasana dan pengalaman menyenangkan bersama
                     keluarga di The Village Purwokerto.
                 </p>
-                <a class="button" href="{{ route('tiket.index') }}">Pilih Tiket</a>
+
+                <a class="button" href="#tiket">
+                    Lihat Tiket
+                </a>
             </div>
         </section>
 
+
+        <!-- PILIHAN TIKET -->
         <section class="section" id="tiket">
+
             <div class="ticket-section-label">
                 <h3>Pilih Jenis Tiket</h3>
-                <p>Tentukan tiket sesuai kebutuhan berkunjung.</p>
+                <p>
+                    Tentukan tiket sesuai kebutuhan berkunjung.
+                </p>
             </div>
 
             <div class="card-grid">
+
                 @forelse ($tikets as $index => $tiket)
+
                     <article class="card">
-                        @php $fotoTiket = ['gambar1.jpeg', 'gambar2.jpeg', 'outingclass.jpeg'][$index % 3]; 
+
+                        @php
+                            $fotoTiket = [
+                                'gambar1.jpeg',
+                                'gambar2.jpeg',
+                                'outingclass.jpeg'
+                            ][$index % 3];
                         @endphp
-                        <img class="card-image"  src="{{ asset('images/' . $fotoTiket) }}" alt="Foto tiket {{ $tiket->nama_tiket }}">
+
+                        <img
+                            class="card-image"
+                            src="{{ asset('images/' . $fotoTiket) }}"
+                            alt="Foto tiket {{ $tiket->nama_tiket }}"
+                        >
+
                         <div class="card-body">
-                            <h3>Tiket {{ $tiket->nama_tiket }}</h3>
-                            <p>{{ $tiket->deskripsi_singkat }}</p>
+
+                            <h3>
+                                Tiket {{ $tiket->nama_tiket }}
+                            </h3>
+
+                            <p>
+                                {{ $tiket->deskripsi_singkat }}
+                            </p>
+
                             <div class="price">
-                                Rp {{ number_format((float) $tiket->harga, 0, ',', '.') }} / orang
+                                Rp {{ number_format((float) $tiket->harga, 0, ',', '.') }}
+                                / orang
                             </div>
-                            <a class="button card-link" href="{{ route('tiket.index') }}">
-                                Pilih Tiket
+
+                            <a
+                                class="button card-link"
+                                href="{{ route('pesanan.create', ['tiket' => $tiket->tiket_id]) }}"
+                            >
+                                Lihat Detail
                             </a>
+
                         </div>
                     </article>
-                @empty
-                    <p>Belum ada tiket yang tersedia.</p>
-                @endforelse
-            </div>
 
+                @empty
+
+                    <p>Belum ada tiket yang tersedia.</p>
+
+                @endforelse
+
+            </div>
         </section>
 
+
+        <!-- AREA WISATA -->
         <section class="section" id="tentang">
+
             <div class="fun-section">
+
                 <div class="section-heading">
                     <div>
                         <h2>Jelajahi Keseruan The Village</h2>
-                        <p>Temukan berbagai area dan pengalaman menarik untuk menemani kunjunganmu.</p>
+
+                        <p>
+                            Temukan berbagai area dan pengalaman menarik
+                            untuk menemani kunjunganmu.
+                        </p>
                     </div>
-                    <a class="button" href="{{ route('area-wisata.index') }}">Lihat Semua Area</a>
+
+                    <a
+                        class="button"
+                        href="{{ route('area-wisata.index') }}"
+                    >
+                        Lihat Semua Area
+                    </a>
                 </div>
+
 
                 <div class="card-grid">
+
                     <article class="card">
-                       <img class="card-image" src="{{ asset('images/gambar8.jpeg') }}" alt="Area bermain">
+                        <img
+                            class="card-image"
+                            src="{{ asset('images/gambar8.jpeg') }}"
+                            alt="Area bermain"
+                        >
+
                         <div class="card-body">
                             <h3>Area Bermain</h3>
-                            <p>Ruang aktivitas luar ruangan untuk menambah keseruan kunjungan.</p>
-                            <a class="card-link" href="{{ route('area-wisata.index') }}">Jelajahi →</a>
+
+                            <p>
+                                Ruang aktivitas luar ruangan untuk
+                                menambah keseruan kunjungan.
+                            </p>
+
+                            <a
+                                class="card-link"
+                                href="{{ route('area-wisata.index') }}"
+                            >
+                                Jelajahi →
+                            </a>
                         </div>
                     </article>
+
+
                     <article class="card">
-                        <img class="card-image" src="{{ asset('images/gambar4.jpeg') }}" alt="Kereta Wisata">
+                        <img
+                            class="card-image"
+                            src="{{ asset('images/gambar4.jpeg') }}"
+                            alt="Kereta Wisata"
+                        >
+
                         <div class="card-body">
                             <h3>Kereta Wisata</h3>
-                            <p>Pengalaman berkeliling dengan kereta warna-warni yang ikonik.</p>
-                            <a class="card-link" href="{{ route('area-wisata.index') }}">Jelajahi →</a>
+
+                            <p>
+                                Pengalaman berkeliling dengan kereta
+                                warna-warni yang ikonik.
+                            </p>
+
+                            <a
+                                class="card-link"
+                                href="{{ route('area-wisata.index') }}"
+                            >
+                                Jelajahi →
+                            </a>
                         </div>
                     </article>
+
+
                     <article class="card">
-                        <img class="card-image" src="{{ asset('images/gambar5.jpeg') }}" alt="Interaksi Satwa">
+                        <img
+                            class="card-image"
+                            src="{{ asset('images/gambar5.jpeg') }}"
+                            alt="Interaksi Satwa"
+                        >
+
                         <div class="card-body">
                             <h3>Interaksi Satwa</h3>
-                            <p>Momen dekat dengan satwa dalam suasana wisata keluarga.</p>
-                            <a class="card-link" href="{{ route('area-wisata.index') }}">Jelajahi →</a>
+
+                            <p>
+                                Momen dekat dengan satwa dalam
+                                suasana wisata keluarga.
+                            </p>
+
+                            <a
+                                class="card-link"
+                                href="{{ route('area-wisata.index') }}"
+                            >
+                                Jelajahi →
+                            </a>
                         </div>
                     </article>
+
                 </div>
             </div>
-        </section>  
+        </section>
 
+
+        <!-- INFORMASI PENGUNJUNG -->
         <section class="section" id="informasi">
+
             <div class="section-heading">
                 <div>
                     <div class="eyebrow">Informasi pengunjung</div>
@@ -499,52 +623,110 @@
                 </div>
             </div>
 
+
             <div class="info-grid">
+
                 <article class="info-card">
                     <h3>Lokasi Wisata</h3>
-                    <p>Jl. Raya Baturaden No.7 (KM 7), Dusun I, Rempoah, Kecamatan Baturaden, Kabupaten Banyumas, Jawa Tengah 53151</p>
+
+                    <p>
+                        Jl. Raya Baturaden No.7 (KM 7), Dusun I,
+                        Rempoah, Kecamatan Baturaden, Kabupaten
+                        Banyumas, Jawa Tengah 53151
+                    </p>
                 </article>
+
 
                 <article class="info-card">
                     <h3>Jam Operasional</h3>
-                    <p>Senin, Rabu, Jumat pukul 08.00–17.00 WIB Sabtu–Minggu pukul 08.00–17.30 WIB</p>
+
+                    <p>
+                        Senin, Rabu, Jumat pukul 08.00–17.00 WIB.
+                        Sabtu–Minggu pukul 08.00–17.30 WIB.
+                    </p>
                 </article>
+
 
                 <article class="info-card">
                     <h3>Informasi Kunjungan</h3>
-                    <p>Tersedia di pertanyaan umum di Pusat Bantuan.</p>
+
+                    <p>
+                        Tersedia di pertanyaan umum di Pusat Bantuan.
+                    </p>
                 </article>
+
             </div>
-            <p><a class="card-link" href="{{ route('faq.index') }}">Lihat pertanyaan umum →</a></p>
+
+            <p>
+                <a
+                    class="card-link"
+                    href="{{ route('faq.index') }}"
+                >
+                    Lihat pertanyaan umum →
+                </a>
+            </p>
+
         </section>
+
     </main>
 
+
+    <!-- FOOTER -->
     <footer>
+
         <div>
-            <a class="footer-brand" href="{{ route('home') }}" aria-label="Beranda The Village">
-                <img src="{{ asset('images/logo-the-village.jpeg') }}" alt="Logo The Village">
+            <a
+                class="footer-brand"
+                href="{{ route('home') }}"
+                aria-label="Beranda The Village"
+            >
+                <img
+                    src="{{ asset('images/logo-the-village.jpeg') }}"
+                    alt="Logo The Village"
+                >
             </a>
-            <p class="footer-description">Destinasi wisata keluarga dengan suasana yang hangat dan berkesan.</p>
+
+            <p class="footer-description">
+                Destinasi wisata keluarga dengan suasana
+                yang hangat dan berkesan.
+            </p>
         </div>
+
+
         <div>
             <strong>Navigasi</strong>
+
             <a href="{{ route('home') }}">Beranda</a>
             <a href="{{ route('tiket.index') }}">Tiket</a>
             <a href="{{ route('tentang-kami.index') }}">Tentang Kami</a>
             <a href="{{ route('area-wisata.index') }}">Area Wisata</a>
             <a href="{{ route('faq.index') }}">Bantuan</a>
         </div>
+
+
         <div>
             <strong>Kontak</strong>
-            <span>+62 812-9063-8000</span><br>
+
+            <span>+62 812-9063-8000</span>
+            <br>
             <span>thevillage@gmail.com</span>
         </div>
+
+
         <div>
             <strong>Media Sosial</strong>
-            <span>Instagram: @thevillagepurwokerto</span><br>
+
+            <span>Instagram: @thevillagepurwokerto</span>
+            <br>
             <span>Facebook: officethevillage</span>
         </div>
-        <div class="footer-copyright">© {{ date('Y') }} The Village Purwokerto.</div>
+
+
+        <div class="footer-copyright">
+            © {{ date('Y') }} The Village Purwokerto.
+        </div>
+
     </footer>
+
 </body>
 </html>
