@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Midtrans\Config;
+use Midtrans\Snap;
 
 class PemesananController extends Controller
 {
@@ -35,9 +37,166 @@ class PemesananController extends Controller
             404
         );
 
-        $pesanan->load('detailPesanans.tiket');
+        $pesanan->load('detailPesanans.tiket', 'pembayaran');
 
         return view('pesanan.checkout', [
+            'pesanan' => $pesanan,
+        ]);
+    }
+
+    /**
+     * Membuat transaksi pembayaran melalui Midtrans.
+     */
+    public function bayar(Pesanan $pesanan): RedirectResponse
+    {
+        // Pastikan pesanan milik pengguna yang sedang login.
+        abort_unless(
+            (int) $pesanan->user_id === (int) auth()->id(),
+            404
+        );
+
+        // Cegah pembayaran ulang.
+        if ($pesanan->status_pesanan === 'pembayaran_berhasil') {
+            return redirect()
+                ->route('pesanan.checkout', $pesanan->pesanan_id)
+                ->with('error', 'Pesanan ini sudah dibayar.');
+        }
+
+        // Pastikan konfigurasi Midtrans tersedia.
+        $serverKey = config('services.midtrans.server_key');
+        $clientKey = config('services.midtrans.client_key');
+
+        if (!$serverKey || !$clientKey) {
+            return redirect()
+                ->route('pesanan.checkout', $pesanan->pesanan_id)
+                ->with('error', 'Konfigurasi pembayaran belum tersedia.');
+        }
+
+        // Konfigurasi Midtrans.
+        Config::$serverKey = $serverKey;
+        Config::$clientKey = $clientKey;
+        Config::$isProduction = (bool) config(
+            'services.midtrans.is_production',
+            false
+        );
+        Config::$isSanitized = true;
+        Config::$is3ds = true;
+
+        $pesanan->load('detailPesanans.tiket');
+
+        // Midtrans menggunakan nominal Rupiah dalam bilangan bulat.
+        $grossAmount = (int) round(
+            (float) $pesanan->total_pembayaran
+        );
+
+        if ($grossAmount < 1) {
+            return redirect()
+                ->route('pesanan.checkout', $pesanan->pesanan_id)
+                ->with('error', 'Total pembayaran tidak valid.');
+        }
+
+        $params = [
+            'transaction_details' => [
+                'order_id' => $pesanan->kode_transaksi,
+                'gross_amount' => $grossAmount,
+            ],
+
+            // Arahkan kembali ke halaman pembayaran berhasil.
+            'callbacks' => [
+                'finish' => route('pesanan.berhasil', [
+                    'pesanan' => $pesanan->pesanan_id,
+                ]),
+            ],
+
+            'enabled_payments' => [
+                'other_qris',
+            ],
+
+            'customer_details' => [
+                'first_name' => $pesanan->nama_pemesan,
+                'email' => $pesanan->email_pemesan,
+                'phone' => $pesanan->no_hp_pemesan,
+            ],
+
+            'item_details' => $pesanan->detailPesanans->map(
+                function ($detail) {
+                    return [
+                        'id' => (string) $detail->tiket_id,
+                        'price' => (int) round(
+                            (float) $detail->harga_satuan
+                        ),
+                        'quantity' => (int) $detail->jumlah_tiket,
+                        'name' => $detail->tiket->nama_tiket
+                            ?? 'Tiket The Village',
+                    ];
+                }
+            )->values()->all(),
+        ];
+
+        try {
+            // Membuat transaksi Snap Midtrans.
+            $transaction = Snap::createTransaction($params);
+
+            // Simpan informasi pembayaran ke database.
+            $pesanan->pembayaran()->updateOrCreate(
+                [],
+                [
+                    'metode_pembayaran' => 'QRIS',
+                    'jumlah_bayar' => $pesanan->total_pembayaran,
+                    'status_pembayaran' => 'menunggu_pembayaran',
+                    'snap_token' => $transaction->token,
+                    'snap_redirect_url' => $transaction->redirect_url,
+                ]
+            );
+
+            // Arahkan pengguna ke halaman pembayaran Midtrans.
+            return redirect()->away($transaction->redirect_url);
+
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()
+                ->route('pesanan.checkout', $pesanan->pesanan_id)
+                ->with(
+                    'error',
+                    'Gagal membuat transaksi. Silakan coba lagi.'
+                );
+        }
+    }
+
+    /**
+     * Menampilkan halaman pembayaran berhasil.
+     */
+    public function berhasil(Pesanan $pesanan): View|RedirectResponse
+    {
+        // Pastikan pesanan milik pengguna yang sedang login.
+        abort_unless(
+            (int) $pesanan->user_id === (int) auth()->id(),
+            404
+        );
+
+        // Ambil detail pesanan dan pembayaran.
+        $pesanan->load(
+            'detailPesanans.tiket',
+            'pembayaran'
+        );
+
+        // Periksa status pembayaran dari database.
+        if (
+            $pesanan->status_pesanan !== 'pembayaran_berhasil' ||
+            !$pesanan->pembayaran ||
+            $pesanan->pembayaran->status_pembayaran !== 'pembayaran_berhasil'
+        ) {
+            return redirect()
+                ->route('pesanan.checkout', $pesanan->pesanan_id)
+                ->with(
+                    'error',
+                    'Pembayaran belum terkonfirmasi. Silakan periksa kembali status pesanan.'
+                );
+        }
+
+        // Tampilkan halaman pembayaran berhasil.
+        return view('pesanan.berhasil', [
             'pesanan' => $pesanan,
         ]);
     }
@@ -79,7 +238,6 @@ class PemesananController extends Controller
         $newItems = [];
 
         foreach ($validated['items'] as $tiketId => $item) {
-
             if (($item['dipilih'] ?? null) !== '1') {
                 continue;
             }
@@ -109,7 +267,6 @@ class PemesananController extends Controller
 
         // Gabungkan tiket baru dengan pilihan sebelumnya.
         $oldItems = session('pesanan_draft.items', []);
-
         $mergedItems = array_replace($oldItems, $newItems);
 
         // Periksa ketersediaan tiket.
@@ -212,7 +369,6 @@ class PemesananController extends Controller
 
         // Validasi informasi pemesan.
         $validated = $request->validate([
-
             'nama_pemesan' => [
                 'bail',
                 'required',
@@ -221,20 +377,17 @@ class PemesananController extends Controller
                 'max:255',
                 'regex:/^[\pL\s]+$/u',
             ],
-
             'email_pemesan' => [
                 'required',
                 'email',
                 'max:255',
             ],
-
             'no_hp_pemesan' => [
                 'bail',
                 'required',
                 'string',
                 'regex:/^[0-9]{10,15}$/',
             ],
-
             'alamat_pemesan' => [
                 'bail',
                 'required',
@@ -243,26 +396,21 @@ class PemesananController extends Controller
                 'max:1000',
                 'regex:/.*[\pL].*/u',
             ],
-
         ], [
-
             'nama_pemesan.required' =>
                 'Nama lengkap wajib diisi.',
             'nama_pemesan.min' =>
                 'Nama lengkap minimal 3 karakter.',
             'nama_pemesan.regex' =>
                 'Nama hanya boleh berisi huruf dan spasi.',
-
             'email_pemesan.required' =>
                 'Email wajib diisi.',
             'email_pemesan.email' =>
                 'Format email tidak valid.',
-
             'no_hp_pemesan.required' =>
                 'Nomor HP wajib diisi.',
             'no_hp_pemesan.regex' =>
                 'Nomor HP harus berupa 10–15 digit angka.',
-
             'alamat_pemesan.required' =>
                 'Alamat wajib diisi.',
             'alamat_pemesan.min' =>
@@ -299,7 +447,6 @@ class PemesananController extends Controller
         }
 
         // Ambil ulang data tiket dari database.
-        // Harga tidak diambil dari input browser.
         $ticketIds = array_map(
             'intval',
             array_keys($draft['items'])
@@ -322,7 +469,6 @@ class PemesananController extends Controller
         $totalPembayaran = 0;
 
         foreach ($draft['items'] as $tiketId => $item) {
-
             $tiket = $selectedTickets->get((int) $tiketId);
 
             $jumlah = filter_var(
@@ -337,11 +483,7 @@ class PemesananController extends Controller
             }
 
             $harga = (float) $tiket->harga;
-
-            $subtotal = round(
-                $harga * $jumlah,
-                2
-            );
+            $subtotal = round($harga * $jumlah, 2);
 
             $details[] = [
                 'tiket_id' => $tiket->tiket_id,
@@ -360,25 +502,16 @@ class PemesananController extends Controller
             $details,
             $totalPembayaran
         ) {
-
             $pesanan = Pesanan::create([
                 'kode_transaksi' =>
                     'TV-' . now()->format('YmdHis') . '-' . Str::upper(Str::random(6)),
-
                 'user_id' => auth()->id(),
-
                 'nama_pemesan' => $validated['nama_pemesan'],
-
                 'email_pemesan' => $validated['email_pemesan'],
-
                 'no_hp_pemesan' => $validated['no_hp_pemesan'],
-
                 'alamat_pemesan' => $validated['alamat_pemesan'],
-
                 'tanggal_kunjungan' => $tanggalKunjungan,
-
                 'total_pembayaran' => $totalPembayaran,
-
                 'status_pesanan' => 'menunggu_pembayaran',
             ]);
 
