@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ETiketController;
 use App\Http\Controllers\FaqController;
+use App\Http\Controllers\MidtransNotificationController;
 use App\Http\Controllers\PemesananController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicAreaWisataController;
@@ -11,7 +13,9 @@ use App\Http\Controllers\TiketController;
 use App\Models\Tiket;
 use Illuminate\Support\Facades\Route;
 
-// Halaman Beranda
+
+// HALAMAN BERANDA
+
 Route::get('/', function () {
     $tikets = Tiket::query()
         ->where('is_active', true)
@@ -23,7 +27,11 @@ Route::get('/', function () {
     ]);
 })->name('home');
 
-// Halaman Informasi Publik
+
+// ======================================================
+// HALAMAN INFORMASI PUBLIK
+// ======================================================
+
 Route::get('/area-wisata', [PublicAreaWisataController::class, 'index'])
     ->name('area-wisata.index');
 
@@ -36,7 +44,21 @@ Route::get('/faq', [FaqController::class, 'index'])
 Route::get('/tiket', [TiketController::class, 'index'])
     ->name('tiket.index');
 
-// Register dan Login Pengunjung
+
+// ======================================================
+// NOTIFIKASI PEMBAYARAN MIDTRANS
+// ======================================================
+
+Route::post(
+    '/midtrans/notification',
+    [MidtransNotificationController::class, 'handle']
+)->name('midtrans.notification');
+
+
+// ======================================================
+// REGISTER DAN LOGIN PENGUNJUNG
+// ======================================================
+
 Route::middleware('guest')->group(function () {
 
     Route::get('/register', [AuthController::class, 'showRegister'])
@@ -53,43 +75,83 @@ Route::middleware('guest')->group(function () {
 
 });
 
-// Halaman Khusus Pengunjung yang Sudah Login
+
+// ======================================================
+// HALAMAN KHUSUS PENGUNJUNG YANG SUDAH LOGIN
+// ======================================================
+
 Route::middleware('auth')->group(function () {
 
     // 1. Menampilkan halaman detail tiket
     Route::get('/pesanan/tiket/{tiket}', [PemesananController::class, 'create'])
         ->name('pesanan.create');
 
+
     // 2. Menyimpan pilihan tiket sementara
     Route::post('/pesanan/data', [PemesananController::class, 'simpanPilihan'])
         ->name('pesanan.data.store');
+
 
     // 3. Menampilkan halaman data pesanan
     Route::get('/pesanan/data', [PemesananController::class, 'data'])
         ->name('pesanan.data');
 
+
     // 4. Menyimpan pesanan ke database
     Route::post('/pesanan', [PemesananController::class, 'store'])
         ->name('pesanan.store');
-        
-    // 5. Menampilkan Halaman Checkout
+
+
+    // 5. Menampilkan halaman checkout
     Route::get('/pesanan/{pesanan}/checkout', [PemesananController::class, 'checkout'])
         ->name('pesanan.checkout');
 
-    // Profil Pengunjung
+
+    // 6. Menampilkan halaman pembayaran berhasil
+    Route::get('/pesanan/{pesanan}/berhasil', [PemesananController::class, 'berhasil'])
+        ->name('pesanan.berhasil');
+
+
+    // 7. Menampilkan E-Tiket setelah pembayaran berhasil
+    Route::get('/pesanan/{pesanan}/e-tiket', [ETiketController::class, 'index'])
+        ->name('pesanan.e-tiket');
+
+
+    // 8. Mengunduh E-Tiket dalam bentuk PDF
+    Route::get('/pesanan/{pesanan}/e-tiket/download', [ETiketController::class, 'download'])
+        ->name('pesanan.e-tiket.download');
+
+
+    // 9. Membuat transaksi pembayaran Midtrans
+    Route::post('/pesanan/{pesanan}/pembayaran', [PemesananController::class, 'bayar'])
+        ->name('pesanan.bayar');
+
+
+    // ==================================================
+    // PROFIL PENGUNJUNG
+    // ==================================================
+
     Route::get('/profil', [ProfileController::class, 'edit'])
         ->name('profile.edit');
 
     Route::put('/profil', [ProfileController::class, 'update'])
         ->name('profile.update');
 
-    // Logout Pengunjung
+
+    // ==================================================
+    // LOGOUT PENGUNJUNG
+    // ==================================================
+
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 
 });
 
-// Login Admin Memakai Guard Terpisah
+
+// ======================================================
+// LOGIN ADMIN MEMAKAI GUARD TERPISAH
+// ======================================================
+
 Route::prefix('admin')
     ->name('admin.')
     ->group(function () {
