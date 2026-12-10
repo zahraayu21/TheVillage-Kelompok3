@@ -2,15 +2,18 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['nama_area', 'kategori', 'deskripsi_singkat', 'status_operasional'])]
 class AreaWisata extends Model
 {
+    protected $table = 'area_wisata';
+    protected $primaryKey = 'area_id';
     public $timestamps = false;
 
-    protected $table = 'area_wisata';
-
-    protected $primaryKey = 'area_id';
+    protected $fillable = [
+        'nama_area',
+        'kategori',
+        'deskripsi_singkat',
+        'status_operasional',
+    ];
 }
