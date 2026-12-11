@@ -8,15 +8,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('e_tiket', function (Blueprint $table) {
-            $table->unique('qr_code_token');
-        });
+        if (!Schema::hasIndex('e_tiket', 'e_tiket_qr_code_token_unique')) {
+            Schema::table('e_tiket', function (Blueprint $table) {
+                $table->unique('qr_code_token');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('e_tiket', function (Blueprint $table) {
-            $table->dropUnique(['qr_code_token']);
-        });
+        if (Schema::hasIndex('e_tiket', 'e_tiket_qr_code_token_unique')) {
+            Schema::table('e_tiket', function (Blueprint $table) {
+                $table->dropUnique('e_tiket_qr_code_token_unique');
+            });
+        }
     }
 };
