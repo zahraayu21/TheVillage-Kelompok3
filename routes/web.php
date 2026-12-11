@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\ValidasiTiketController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ETiketController;
@@ -10,6 +12,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicAreaWisataController;
 use App\Http\Controllers\TentangKamiController;
 use App\Http\Controllers\TiketController;
+use App\Http\Controllers\User\ETiketUserController;
 use App\Models\Tiket;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +46,13 @@ Route::get('/faq', [FaqController::class, 'index'])
 
 Route::get('/tiket', [TiketController::class, 'index'])
     ->name('tiket.index');
+
+// Halaman Daftar E-Tiket QR Pengunjung
+Route::get('/e-tiket', [ETiketUserController::class, 'index'])
+    ->name('user.etiket.index');
+
+Route::get('/e-tiket/{kode_tiket}', [ETiketUserController::class, 'show'])
+    ->name('user.etiket.show');
 
 
 // ======================================================
@@ -149,7 +159,7 @@ Route::middleware('auth')->group(function () {
 
 
 // ======================================================
-// LOGIN ADMIN MEMAKAI GUARD TERPISAH
+// LOGIN & DASHBOARD / VALIDASI TIKET ADMIN (GUARD TERPISAH)
 // ======================================================
 
 Route::prefix('admin')
@@ -166,8 +176,35 @@ Route::prefix('admin')
 
         });
 
-        Route::post('/logout', [AdminAuthController::class, 'logout'])
-            ->middleware('auth:admin')
-            ->name('logout');
+        Route::middleware('auth:admin')->group(function () {
+
+            Route::post('/logout', [AdminAuthController::class, 'logout'])
+                ->name('logout');
+
+            Route::get('/dashboard', [AdminDashboardController::class, 'dashboard'])
+                ->name('dashboard');
+
+            Route::get('/pesanan', [AdminDashboardController::class, 'pesananIndex'])
+                ->name('pesanan.index');
+
+            Route::get('/pesanan/{pesanan_id}', [AdminDashboardController::class, 'pesananShow'])
+                ->name('pesanan.show');
+
+            Route::get('/tiket-validasi', [ValidasiTiketController::class, 'index'])
+                ->name('validasi.index');
+
+            Route::post('/tiket-validasi/generate-dummy', [ValidasiTiketController::class, 'generateDummy'])
+                ->name('validasi.create');
+
+            Route::post('/tiket-validasi/{eticket_id}/konfirmasi', [ValidasiTiketController::class, 'konfirmasiMasuk'])
+                ->name('validasi.konfirmasi');
+
+            Route::get('/laporan', [AdminDashboardController::class, 'laporanIndex'])
+                ->name('laporan.index');
+
+            Route::get('/laporan/export', [AdminDashboardController::class, 'laporanExport'])
+                ->name('laporan.export');
+
+        });
 
     });
