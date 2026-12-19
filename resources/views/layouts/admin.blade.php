@@ -27,19 +27,39 @@
 
                 <nav class="sidebar-nav">
                     <a href="{{ route('admin.dashboard') }}" class="nav-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-                        <span>⊞</span> Dashboard
+                        <span>
+                        <img src="{{ asset('images/admin/laporan.png') }}"
+     alt="Laporan"
+         class="w-5 h-5 object-contain">
+                        </span> Dashboard
                     </a>
                     <a href="{{ route('admin.pesanan.index') }}" class="nav-item {{ request()->routeIs('admin.pesanan.*') ? 'active' : '' }}">
-                        <span>📋</span> Pesanan
+                        <span>
+                        <img src="{{ asset('images/admin/pesanan.png') }}"
+     alt="Pesanan"
+         class="w-5 h-5 object-contain">
+                        </span> Pesanan
                     </a>
                     <a href="{{ route('admin.validasi.index') }}" class="nav-item {{ request()->routeIs('admin.validasi.*') ? 'active' : '' }}">
-                        <span>🎟️</span> Tiket User
+                        <span>
+                        <img src="{{ asset('images/admin/icon.png') }}"
+                           alt="Validasi"
+                           class="w-5 h-5 object-contain">
+                        </span> Tiket User
                     </a>
                     <a href="{{ route('admin.tiket.index') }}" class="nav-item {{ request()->routeIs('admin.tiket.*') ? 'active' : '' }}">
-                        <span>🎫</span> Kelola Tiket
+                        <span>
+                        <img src="{{ asset('images/admin/icon.png') }}"
+                         alt="Tiket"
+                        class="w-5 h-5 object-contain">
+                        </span> Kelola Tiket
                     </a>
                     <a href="{{ route('admin.laporan.index') }}" class="nav-item {{ request()->routeIs('admin.laporan.*') ? 'active' : '' }}">
-                        <span>📊</span> Laporan
+                        <span>
+                        <img src="{{ asset('images/admin/laporan.png') }}"
+                            alt="Laporan"
+                             class="w-5 h-5 object-contain">
+                        </span> Laporan
                     </a>
                 </nav>
             </div>
