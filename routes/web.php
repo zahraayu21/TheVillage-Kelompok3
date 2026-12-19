@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\TiketController as AdminTiketController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FaqController;
@@ -38,7 +39,6 @@ Route::get('/tiket', [TiketController::class, 'index'])
 
 // Register dan Login Pengunjung
 Route::middleware('guest')->group(function () {
-
     Route::get('/register', [AuthController::class, 'showRegister'])
         ->name('register');
 
@@ -50,12 +50,10 @@ Route::middleware('guest')->group(function () {
 
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.store');
-
 });
 
 // Halaman Khusus Pengunjung yang Sudah Login
 Route::middleware('auth')->group(function () {
-
     // 1. Menampilkan halaman detail tiket
     Route::get('/pesanan/tiket/{tiket}', [PemesananController::class, 'create'])
         ->name('pesanan.create');
@@ -71,7 +69,7 @@ Route::middleware('auth')->group(function () {
     // 4. Menyimpan pesanan ke database
     Route::post('/pesanan', [PemesananController::class, 'store'])
         ->name('pesanan.store');
-        
+
     // 5. Menampilkan Halaman Checkout
     Route::get('/pesanan/{pesanan}/checkout', [PemesananController::class, 'checkout'])
         ->name('pesanan.checkout');
@@ -86,26 +84,31 @@ Route::middleware('auth')->group(function () {
     // Logout Pengunjung
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
-
 });
 
-// Login Admin Memakai Guard Terpisah
+// Sementara untuk testing lokal CRUD Jenis Tiket (hindari bentrok dengan AdminAuthController yang belum ada)
 Route::prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::resource('tiket', AdminTiketController::class)->except(['show']);
+    });
 
+/*
+// Aktifkan kembali blok ini jika AdminAuthController sudah tersedia:
+Route::prefix('admin')
+    ->name('admin.')
+    ->group(function () {
         Route::middleware('guest:admin')->group(function () {
-
             Route::get('/login', [AdminAuthController::class, 'showLogin'])
                 ->name('login');
 
             Route::post('/login', [AdminAuthController::class, 'login'])
                 ->name('login.store');
-
         });
 
-        Route::post('/logout', [AdminAuthController::class, 'logout'])
-            ->middleware('auth:admin')
-            ->name('logout');
-
+        Route::middleware('auth:admin')->group(function () {
+            Route::post('/logout', [AdminAuthController::class, 'logout'])
+                ->name('logout');
+        });
     });
+*/
