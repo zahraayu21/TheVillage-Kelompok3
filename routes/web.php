@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\TiketController as AdminTiketController;
 use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Admin\ValidasiTiketController;
 use App\Http\Controllers\AdminAuthController;
@@ -15,6 +16,8 @@ use App\Http\Controllers\TiketController;
 use App\Http\Controllers\User\ETiketUserController;
 use App\Models\Tiket;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\AreaWisataController as AdminAreaWisataController;
+use App\Http\Controllers\Admin\FaqController as AdminFaqController;
 
 
 // HALAMAN BERANDA
@@ -48,11 +51,11 @@ Route::get('/tiket', [TiketController::class, 'index'])
     ->name('tiket.index');
 
 // Halaman Daftar E-Tiket QR Pengunjung
-Route::get('/e-tiket', [ETiketUserController::class, 'index'])
-    ->name('user.etiket.index');
+// Route::get('/e-tiket', [ETiketUserController::class, 'index'])
+//     ->name('user.etiket.index');
 
-Route::get('/e-tiket/{kode_tiket}', [ETiketUserController::class, 'show'])
-    ->name('user.etiket.show');
+// Route::get('/e-tiket/{kode_tiket}', [ETiketUserController::class, 'show'])
+//     ->name('user.etiket.show');
 
 
 // ======================================================
@@ -70,7 +73,6 @@ Route::post(
 // ======================================================
 
 Route::middleware('guest')->group(function () {
-
     Route::get('/register', [AuthController::class, 'showRegister'])
         ->name('register');
 
@@ -82,7 +84,6 @@ Route::middleware('guest')->group(function () {
 
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.store');
-
 });
 
 
@@ -91,7 +92,6 @@ Route::middleware('guest')->group(function () {
 // ======================================================
 
 Route::middleware('auth')->group(function () {
-
     // 1. Menampilkan halaman detail tiket
     Route::get('/pesanan/tiket/{tiket}', [PemesananController::class, 'create'])
         ->name('pesanan.create');
@@ -154,7 +154,6 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
-
 });
 
 
@@ -167,13 +166,11 @@ Route::prefix('admin')
     ->group(function () {
 
         Route::middleware('guest:admin')->group(function () {
-
             Route::get('/login', [AdminAuthController::class, 'showLogin'])
                 ->name('login');
 
             Route::post('/login', [AdminAuthController::class, 'login'])
                 ->name('login.store');
-
         });
 
         Route::middleware('auth:admin')->group(function () {
@@ -184,8 +181,15 @@ Route::prefix('admin')
             Route::get('/dashboard', [AdminDashboardController::class, 'dashboard'])
                 ->name('dashboard');
 
+             // Master data (Anggota 4)
+             Route::resource('tiket', AdminTiketController::class)->except(['show']);
+
             Route::get('/pesanan', [AdminDashboardController::class, 'pesananIndex'])
                 ->name('pesanan.index');
+
+            Route::resource('area-wisata', AdminAreaWisataController::class)->except(['show']);
+
+            Route::resource('faq', AdminFaqController::class)->except(['show']);
 
             Route::get('/pesanan/{pesanan_id}', [AdminDashboardController::class, 'pesananShow'])
                 ->name('pesanan.show');
@@ -205,6 +209,6 @@ Route::prefix('admin')
             Route::get('/laporan/export', [AdminDashboardController::class, 'laporanExport'])
                 ->name('laporan.export');
 
-        });
+        });  //penutup auth:admin
 
-    });
+    }); //penutup prefix admin

@@ -14,13 +14,16 @@ class Tiket extends Model
         'nama_tiket',
         'deskripsi_singkat',
         'harga',
+        'stok_total',
         'fasilitas_termasuk',
+        'ketentuan_tiket',
         'gambar_url',
         'is_active',
     ];
 
     protected $casts = [
-        'harga' => 'decimal:2',
+        'harga' => 'integer',
+        'stok_total' => 'integer',
         'is_active' => 'boolean',
     ];
 }
