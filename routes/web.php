@@ -16,6 +16,8 @@ use App\Http\Controllers\TiketController;
 use App\Http\Controllers\User\ETiketUserController;
 use App\Models\Tiket;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\AreaWisataController as AdminAreaWisataController;
+use App\Http\Controllers\Admin\FaqController as AdminFaqController;
 
 
 // HALAMAN BERANDA
@@ -49,11 +51,11 @@ Route::get('/tiket', [TiketController::class, 'index'])
     ->name('tiket.index');
 
 // Halaman Daftar E-Tiket QR Pengunjung
-Route::get('/e-tiket', [ETiketUserController::class, 'index'])
-    ->name('user.etiket.index');
+// Route::get('/e-tiket', [ETiketUserController::class, 'index'])
+//     ->name('user.etiket.index');
 
-Route::get('/e-tiket/{kode_tiket}', [ETiketUserController::class, 'show'])
-    ->name('user.etiket.show');
+// Route::get('/e-tiket/{kode_tiket}', [ETiketUserController::class, 'show'])
+//     ->name('user.etiket.show');
 
 
 // ======================================================
@@ -184,6 +186,10 @@ Route::prefix('admin')
 
             Route::get('/pesanan', [AdminDashboardController::class, 'pesananIndex'])
                 ->name('pesanan.index');
+
+            Route::resource('area-wisata', AdminAreaWisataController::class)->except(['show']);
+
+            Route::resource('faq', AdminFaqController::class)->except(['show']);
 
             Route::get('/pesanan/{pesanan_id}', [AdminDashboardController::class, 'pesananShow'])
                 ->name('pesanan.show');
