@@ -4,33 +4,66 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tiket;
-use Illuminate\Http\RedirectResponse;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\View\View;
 
 class TiketController extends Controller
 {
-    public function index(Request $request): View
+    private const STATUS_LUNAS = 'pembayaran_berhasil';
+
+    private function stokColumn(): string
     {
-        $query = Tiket::query();
+        if (Schema::hasColumn('tiket', 'stok_total')) {
+            return 'stok_total';
+        }
+        if (Schema::hasColumn('tiket', 'kuota')) {
+            return 'kuota';
+        }
+        return 'stok';
+    }
+
+    public function index(Request $request)
+    {
+        $stokCol = $this->stokColumn();
+        $hasStokCol = Schema::hasColumn('tiket', $stokCol);
+
+        $terjualSubquery = DB::table('detail_pesanan')
+            ->join('pesanan', 'detail_pesanan.pesanan_id', '=', 'pesanan.pesanan_id')
+            ->where('pesanan.status_pesanan', self::STATUS_LUNAS)
+            ->select('detail_pesanan.tiket_id', DB::raw('SUM(detail_pesanan.jumlah_tiket) as terjual_count'))
+            ->groupBy('detail_pesanan.tiket_id');
+
+        $query = Tiket::query()
+            ->leftJoinSub($terjualSubquery, 'tj', fn ($join) => $join->on('tiket.tiket_id', '=', 'tj.tiket_id'))
+            ->select('tiket.*', DB::raw('COALESCE(tj.terjual_count, 0) as terjual_count'));
 
         if ($request->filled('search')) {
-            $search = $request->string('search')->toString();
-            $query->where(function ($q) use ($search) {
-                $q->where('nama_tiket', 'like', "%{$search}%")
-                    ->orWhere('deskripsi_singkat', 'like', "%{$search}%")
-                    ->orWhere('fasilitas_termasuk', 'like', "%{$search}%");
+            $s = addcslashes($request->string('search')->toString(), '%_\\');
+            $query->where(function ($q) use ($s) {
+                $q->where('tiket.nama_tiket', 'like', "%{$s}%")
+                    ->orWhere('tiket.deskripsi_singkat', 'like', "%{$s}%")
+                    ->orWhere('tiket.fasilitas_termasuk', 'like', "%{$s}%");
             });
         }
 
         if ($request->filled('status')) {
             if ($request->status === 'aktif') {
-                $query->where('is_active', true);
+                $query->where('tiket.is_active', true);
             } elseif ($request->status === 'nonaktif') {
-                $query->where('is_active', false);
+                $query->where('tiket.is_active', false);
             }
         }
+
+        $tikets = $query->orderBy('tiket.tiket_id')->paginate(10)->withQueryString();
+
+        $totalStok = $hasStokCol ? (int) Tiket::sum($stokCol) : 0;
+        $tiketTerjual = (int) DB::table('detail_pesanan')
+            ->join('pesanan', 'detail_pesanan.pesanan_id', '=', 'pesanan.pesanan_id')
+            ->where('pesanan.status_pesanan', self::STATUS_LUNAS)
+            ->sum('detail_pesanan.jumlah_tiket');
 
         $stats = [
             'total_jenis' => Tiket::count(),
@@ -38,103 +71,139 @@ class TiketController extends Controller
             'total_nonaktif' => Tiket::where('is_active', false)->count(),
         ];
 
-        $tikets = $query
-            ->orderByDesc('tiket_id')
-            ->paginate(10)
-            ->withQueryString();
+        $kpi = [
+            'total_jenis' => $stats['total_jenis'],
+            'total_stok' => $totalStok,
+            'tiket_terjual' => $tiketTerjual,
+            'tiket_tersedia' => max(0, $totalStok - $tiketTerjual),
+        ];
 
-        return view('admin.tiket.index', compact('tikets', 'stats'));
+        return view('admin.tiket.index', compact('tikets', 'stats', 'kpi'));
     }
 
-    public function create(): View
+    public function create()
     {
         return view('admin.tiket.create');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request)
     {
-        $validated = $request->validate([
-            'nama_tiket' => ['required', 'string', 'max:100'],
+        $stokCol = $this->stokColumn();
+        $hasStokCol = Schema::hasColumn('tiket', $stokCol);
+
+        $rules = [
+            'nama_tiket' => ['required', 'string', 'max:120'],
+            'harga' => ['required', 'integer', 'min:0'],
             'deskripsi_singkat' => ['required', 'string', 'max:255'],
-            'harga' => ['required', 'numeric', 'min:0'],
             'fasilitas_termasuk' => ['required', 'string'],
+            'ketentuan_tiket' => ['nullable', 'string'],
             'gambar' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'is_active' => ['nullable', 'boolean'],
-        ]);
+        ];
 
+        if ($hasStokCol) {
+            $rules['stok_total'] = ['required', 'integer', 'min:0'];
+        }
+
+        $validated = $request->validate($rules);
         $path = $request->file('gambar')->store('tiket', 'public');
 
-        Tiket::create([
+        $payload = [
             'nama_tiket' => $validated['nama_tiket'],
+            'harga' => (int) $validated['harga'],
             'deskripsi_singkat' => $validated['deskripsi_singkat'],
-            'harga' => $validated['harga'],
             'fasilitas_termasuk' => $validated['fasilitas_termasuk'],
             'gambar_url' => $path,
             'is_active' => $request->boolean('is_active', true),
-        ]);
+        ];
 
-        return redirect()
-            ->route('admin.tiket.index')
-            ->with('success', 'Jenis tiket berhasil ditambahkan.');
+        if ($hasStokCol) {
+            $payload[$stokCol] = (int) $validated['stok_total'];
+        }
+        if (Schema::hasColumn('tiket', 'ketentuan_tiket')) {
+            $payload['ketentuan_tiket'] = $validated['ketentuan_tiket'] ?? null;
+        }
+
+        Tiket::create($payload);
+
+        return redirect()->route('admin.tiket.index')->with('success', 'Tiket berhasil ditambahkan.');
     }
 
-    public function edit(Tiket $tiket): View
+    public function edit(Tiket $tiket)
     {
         return view('admin.tiket.edit', compact('tiket'));
     }
 
-    public function update(Request $request, Tiket $tiket): RedirectResponse
+    public function update(Request $request, Tiket $tiket)
     {
-        $validated = $request->validate([
-            'nama_tiket' => ['required', 'string', 'max:100'],
+        $stokCol = $this->stokColumn();
+        $hasStokCol = Schema::hasColumn('tiket', $stokCol);
+
+        $rules = [
+            'nama_tiket' => ['required', 'string', 'max:120'],
+            'harga' => ['required', 'integer', 'min:0'],
             'deskripsi_singkat' => ['required', 'string', 'max:255'],
-            'harga' => ['required', 'numeric', 'min:0'],
             'fasilitas_termasuk' => ['required', 'string'],
+            'ketentuan_tiket' => ['nullable', 'string'],
             'gambar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'is_active' => ['nullable', 'boolean'],
-        ]);
+        ];
 
-        $data = [
+        if ($hasStokCol) {
+            $rules['stok_total'] = ['required', 'integer', 'min:0'];
+        }
+
+        $validated = $request->validate($rules);
+
+        $payload = [
             'nama_tiket' => $validated['nama_tiket'],
+            'harga' => (int) $validated['harga'],
             'deskripsi_singkat' => $validated['deskripsi_singkat'],
-            'harga' => $validated['harga'],
             'fasilitas_termasuk' => $validated['fasilitas_termasuk'],
             'is_active' => $request->boolean('is_active', false),
         ];
 
+        if ($hasStokCol) {
+            $payload[$stokCol] = (int) $validated['stok_total'];
+        }
+        if (Schema::hasColumn('tiket', 'ketentuan_tiket')) {
+            $payload['ketentuan_tiket'] = $validated['ketentuan_tiket'] ?? null;
+        }
+
         if ($request->hasFile('gambar')) {
             if (
                 $tiket->gambar_url &&
-                !str_starts_with($tiket->gambar_url, 'http') &&
+                ! str_starts_with($tiket->gambar_url, 'http') &&
                 Storage::disk('public')->exists($tiket->gambar_url)
             ) {
                 Storage::disk('public')->delete($tiket->gambar_url);
             }
-
-            $data['gambar_url'] = $request->file('gambar')->store('tiket', 'public');
+            $payload['gambar_url'] = $request->file('gambar')->store('tiket', 'public');
         }
 
-        $tiket->update($data);
+        $tiket->update($payload);
 
-        return redirect()
-            ->route('admin.tiket.index')
-            ->with('success', 'Jenis tiket berhasil diperbarui.');
+        return redirect()->route('admin.tiket.index')->with('success', 'Tiket berhasil diperbarui.');
     }
 
-    public function destroy(Tiket $tiket): RedirectResponse
+    public function destroy(Tiket $tiket)
     {
+        try {
+            $tiket->delete();
+        } catch (QueryException $e) {
+            return redirect()
+                ->route('admin.tiket.index')
+                ->with('error', 'Tiket tidak bisa dihapus karena sudah dipakai pada pesanan.');
+        }
+
         if (
             $tiket->gambar_url &&
-            !str_starts_with($tiket->gambar_url, 'http') &&
+            ! str_starts_with($tiket->gambar_url, 'http') &&
             Storage::disk('public')->exists($tiket->gambar_url)
         ) {
             Storage::disk('public')->delete($tiket->gambar_url);
         }
 
-        $tiket->delete();
-
-        return redirect()
-            ->route('admin.tiket.index')
-            ->with('success', 'Jenis tiket berhasil dihapus.');
+        return redirect()->route('admin.tiket.index')->with('success', 'Tiket berhasil dihapus.');
     }
-}   
+}
