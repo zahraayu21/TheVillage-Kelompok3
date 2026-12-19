@@ -6,7 +6,15 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['pesanan_id', 'metode_pembayaran', 'jumlah_bayar', 'status_pembayaran', 'waktu_bayar'])]
+#[Fillable([
+    'pesanan_id',
+    'metode_pembayaran',
+    'jumlah_bayar',
+    'status_pembayaran',
+    'waktu_bayar',
+    'snap_token',
+    'snap_redirect_url',
+])]
 class Pembayaran extends Model
 {
     public $timestamps = false;
@@ -22,7 +30,11 @@ class Pembayaran extends Model
      */
     public function pesanan(): BelongsTo
     {
-        return $this->belongsTo(Pesanan::class, 'pesanan_id', 'pesanan_id');
+        return $this->belongsTo(
+            Pesanan::class,
+            'pesanan_id',
+            'pesanan_id'
+        );
     }
 
     /**

@@ -99,7 +99,7 @@ return new class extends Migration
             $table->unsignedInteger('validated_by')->nullable();
             $table->foreign('validated_by')->references('admin_id')->on('admins')->nullOnDelete();
             $table->string('nama_pemilik', 100);
-            $table->string('qr_code_token', 255);
+            $table->string('qr_code_token', 255)->unique();
             $table->date('tanggal_berlaku');
             $table->enum('status_tiket', ['belum_digunakan', 'sudah_digunakan', 'kedaluwarsa'])
                 ->default('belum_digunakan');

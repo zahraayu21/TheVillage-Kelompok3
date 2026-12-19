@@ -3,74 +3,93 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Admin Panel') — The Village</title>
+    <title>@yield('title', 'Admin Dashboard') - The Village</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/the-village.css') }}">
+    {{-- Tailwind untuk halaman master data (tanpa reset CSS agar tidak merusak the-village.css) --}}
     <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-    </style>
+    <script>tailwind.config = { corePlugins: { preflight: false } }</script>
+    @stack('scripts-head')
 </head>
-<body class="bg-[#F8F9FA] text-slate-800 antialiased">
-    <div class="min-h-screen flex">
-        {{-- Sidebar Kiri --}}
-        <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between shrink-0">
+<body>
+    <div class="admin-shell">
+        <aside class="sidebar">
             <div>
-                <div class="px-6 py-5 border-b border-slate-100">
-                    <div class="text-lg font-extrabold tracking-tight text-[#D9531E]">THE VILLAGE</div>
-                    <div class="text-xs text-slate-400 font-medium">Admin Dashboard</div>
+                <div style="padding: 0 10px; display: flex; align-items: center; gap: 12px;">
+                    <img src="{{ asset('images/logo-the-village.jpeg') }}" alt="Logo The Village" style="height: 40px; width: auto; border-radius: 50%; object-fit: cover;">
+                    <div>
+                        <div class="brand-title">THE VILLAGE</div>
+                        <div class="brand-sub">Admin Dashboard</div>
+                    </div>
                 </div>
 
-                <nav class="p-4 space-y-1 text-sm font-medium">
-                    <a href="{{ url('/admin/tiket') }}"
-                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->is('admin/tiket*') ? 'bg-[#FFF3ED] text-[#D9531E] font-semibold' : 'text-slate-600 hover:bg-slate-50' }}">
-                        <span>🎟️</span>
-                        <span>Kelola Tiket</span>
+                <nav class="sidebar-nav">
+                    <a href="{{ route('admin.dashboard') }}" class="nav-item {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+                        <span>⊞</span> Dashboard
                     </a>
-                    <a href="{{ url('/admin/area-wisata') }}"
-                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->is('admin/area-wisata*') ? 'bg-[#FFF3ED] text-[#D9531E] font-semibold' : 'text-slate-600 hover:bg-slate-50' }}">
-                        <span>🏞️</span>
-                        <span>Area Wisata</span>
+                    <a href="{{ route('admin.pesanan.index') }}" class="nav-item {{ request()->routeIs('admin.pesanan.*') ? 'active' : '' }}">
+                        <span>📋</span> Pesanan
                     </a>
-                    <a href="{{ url('/admin/faq') }}"
-                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition {{ request()->is('admin/faq*') ? 'bg-[#FFF3ED] text-[#D9531E] font-semibold' : 'text-slate-600 hover:bg-slate-50' }}">
-                        <span>❓</span>
-                        <span>FAQ</span>
+                    <a href="{{ route('admin.validasi.index') }}" class="nav-item {{ request()->routeIs('admin.validasi.*') ? 'active' : '' }}">
+                        <span>🎟️</span> Validasi Tiket
+                    </a>
+
+                    {{-- Master data (Anggota 4) --}}
+                    <a href="{{ route('admin.tiket.index') }}" class="nav-item {{ request()->routeIs('admin.tiket.*') ? 'active' : '' }}">
+                        <span>🎫</span> Jenis Tiket
+                    </a>
+                    <a href="{{ url('/admin/area-wisata') }}" class="nav-item {{ request()->is('admin/area-wisata*') ? 'active' : '' }}">
+                        <span>🏞️</span> Area Wisata
+                    </a>
+                    <a href="{{ url('/admin/faq') }}" class="nav-item {{ request()->is('admin/faq*') ? 'active' : '' }}">
+                        <span>❓</span> FAQ
+                    </a>
+
+                    <a href="{{ route('admin.laporan.index') }}" class="nav-item {{ request()->routeIs('admin.laporan.*') ? 'active' : '' }}">
+                        <span>📊</span> Laporan
                     </a>
                 </nav>
             </div>
 
-            <div class="p-4 border-t border-slate-100 text-xs text-slate-400">
-                Panel Admin • The Village Purwokerto
-            </div>
+            <form method="POST" action="{{ route('admin.logout') }}">
+                @csrf
+                <button type="submit" class="nav-item nav-logout">
+                    <span>↪</span> Keluar
+                </button>
+            </form>
         </aside>
 
-        {{-- Area Konten Utama --}}
-        <div class="flex-1 flex flex-col min-w-0">
-            {{-- Topbar --}}
-            <header class="h-16 bg-white border-b border-slate-200 px-8 flex items-center justify-between">
-                <h1 class="text-base font-semibold text-slate-800">@yield('page_title', 'Kelola Tiket')</h1>
-                <div class="flex items-center gap-3">
-                    <div class="text-right">
-                        <div class="text-sm font-semibold text-slate-800">Admin Utama</div>
-                        <div class="text-xs text-slate-400">Administrator</div>
-                    </div>
-                    <div class="w-9 h-9 rounded-full bg-[#D9531E] text-white flex items-center justify-center font-bold text-sm">
-                        A
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-title">
+                    @hasSection('topbar_title')
+                        @yield('topbar_title')
+                    @else
+                        @yield('page_title', 'Dashboard')
+                    @endif
+                </div>
+                <div class="admin-profile">
+                    <img src="{{ asset('images/logo-the-village.jpeg') }}" alt="Logo The Village" style="height: 36px; width: auto; border-radius: 999px; object-fit: cover;">
+                    <div>
+                        <div style="font-size: 13px; font-weight: 700;">{{ Auth::guard('admin')->user()->nama_admin ?? 'Admin Utama' }}</div>
+                        <div style="font-size: 11px; color: var(--text-muted);">{{ Auth::guard('admin')->user()->jabatan ?? 'Administrator' }}</div>
                     </div>
                 </div>
             </header>
 
-            {{-- Konten --}}
-            <main class="flex-1 p-8 max-w-7xl w-full mx-auto">
+            <main class="content-body">
                 @if (session('success'))
-                    <div class="mb-6 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between">
-                        <span>{{ session('success') }}</span>
-                    </div>
+                    <div class="alert-success">{{ session('success') }}</div>
                 @endif
-
+                @if (session('error'))
+                    <div class="alert-danger">{{ session('error') }}</div>
+                @endif
                 @if ($errors->any())
-                    <div class="mb-6 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-                        <div class="font-semibold mb-1">Periksa kembali input berikut:</div>
-                        <ul class="list-disc list-inside space-y-0.5">
+                    <div class="alert-danger">
+                        <div style="font-weight: 700; margin-bottom: 4px;">Periksa kembali input berikut:</div>
+                        <ul style="margin: 0; padding-left: 18px;">
                             @foreach ($errors->all() as $error)
                                 <li>{{ $error }}</li>
                             @endforeach
@@ -82,5 +101,7 @@
             </main>
         </div>
     </div>
+
+    @stack('scripts')
 </body>
 </html>

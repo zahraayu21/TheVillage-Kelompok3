@@ -3,7 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Pembayaran - The Village</title>
+
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
 
     <style>
         * {
@@ -14,12 +23,46 @@
             margin: 0;
             color: #333;
             background: #fff;
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: 'Poppins', sans-serif;
         }
 
         a {
             text-decoration: none;
             color: inherit;
+        }
+
+        /* BUTTON */
+        .button {
+            display: inline-block;
+            padding: 10px 20px;
+            border: 1px solid #e94e0b;
+            border-radius: 6px;
+            background: #fff;
+            color: #e94e0b;
+            font-family: 'Poppins', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all .3s ease;
+        }
+
+        .button:hover {
+            background: #fff3e9;
+        }
+
+        .button.primary {
+            background: #e94e0b;
+            color: #fff;
+        }
+
+        .button.primary:hover {
+            background: #df7015;
+            border-color: #df7015;
+        }
+
+        .button:disabled {
+            cursor: not-allowed;
+            opacity: .65;
         }
 
         /* NAVBAR */
@@ -259,11 +302,14 @@
 
         .payment-error {
             margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            background: #fef2f2;
             color: #dc2626;
             font-size: 12px;
         }
 
-        /* BUTTON */
+        /* ACTIONS */
         .actions {
             display: flex;
             justify-content: flex-end;
@@ -271,26 +317,8 @@
             margin-top: 22px;
         }
 
-        .button {
-            display: inline-block;
-            padding: 10px 20px;
-            border: 1px solid #e94e0b;
-            border-radius: 6px;
-            background: #fff;
-            color: #e94e0b;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .button.primary {
-            background: #e94e0b;
-            color: #fff;
-        }
-
-        .button:disabled {
-            cursor: not-allowed;
-            opacity: .65;
+        .actions form {
+            margin: 0;
         }
 
         /* FOOTER */
@@ -437,7 +465,6 @@
         <!-- PAYMENT CONTENT -->
         <div class="payment-layout">
 
-
             <!-- DETAIL PESANAN -->
             <section class="payment-card">
 
@@ -467,7 +494,6 @@
                         </div>
 
                     @endforeach
-
 
                     <div class="total-row">
 
@@ -520,12 +546,14 @@
 
 
                 <div class="payment-notice">
-                    Pastikan nominal pembayaran sesuai dengan
-                    total pesanan. QRIS akan ditampilkan setelah
-                    proses pembayaran melalui Midtrans berhasil dibuat.
+                    Setelah menekan tombol Lanjutkan, kamu akan
+                    diarahkan ke halaman pembayaran Midtrans.
+                    Ikuti instruksi pembayaran QRIS yang tersedia
+                    di halaman tersebut.
                 </div>
 
 
+                <!-- PESAN ERROR -->
                 @if (session('error'))
                     <div class="payment-error">
                         {{ session('error') }}
@@ -533,6 +561,14 @@
                 @endif
 
 
+                @if ($errors->any())
+                    <div class="payment-error">
+                        {{ $errors->first() }}
+                    </div>
+                @endif
+
+
+                <!-- ACTION BUTTON -->
                 <div class="actions">
 
                     <a
@@ -542,14 +578,20 @@
                         Kembali
                     </a>
 
-                    <!-- Akan dihubungkan ke Midtrans pada tahap berikutnya -->
-                    <button
-                        type="button"
-                        class="button primary"
-                        disabled
+                    <form
+                        action="{{ route('pesanan.bayar', $pesanan->pesanan_id) }}"
+                        method="POST"
                     >
-                        Lanjutkan
-                    </button>
+                        @csrf
+
+                        <button
+                            type="submit"
+                            class="button primary"
+                        >
+                            Lanjutkan
+                        </button>
+
+                    </form>
 
                 </div>
 
