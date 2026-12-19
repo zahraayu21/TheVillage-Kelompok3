@@ -6,20 +6,43 @@ use App\Http\Controllers\Controller;
 use App\Models\ETiket;
 use App\Models\Pesanan;
 use App\Models\Tiket;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminDashboardController extends Controller
 {
+    private const STATUS_LUNAS = 'pembayaran_berhasil';
+
     public function dashboard()
     {
-        $paidStatuses = ['berhasil', 'paid', 'settlement', 'SUCCESS'];
-
-        $pembayaranBerhasil = Pesanan::whereIn('status_pembayaran', $paidStatuses)->count();
+        $pembayaranBerhasil = Pesanan::where('status_pesanan', self::STATUS_LUNAS)->count();
         $totalBooking = Pesanan::count();
         $tiketHariIni = ETiket::whereDate('tanggal_berlaku', now()->toDateString())->count();
 
-        return view('admin.dashboard', compact('pembayaranBerhasil', 'totalBooking', 'tiketHariIni'));
+        $startDate = now()->subDays(6)->toDateString();
+        $endDate = now()->toDateString();
+
+        $harianMap = DB::table('detail_pesanan')
+            ->join('pesanan', 'detail_pesanan.pesanan_id', '=', 'pesanan.pesanan_id')
+            ->where('pesanan.status_pesanan', self::STATUS_LUNAS)
+            ->whereBetween('pesanan.created_at', ["{$startDate} 00:00:00", "{$endDate} 23:59:59"])
+            ->selectRaw('DATE(pesanan.created_at) as tgl, SUM(detail_pesanan.jumlah_tiket) as total')
+            ->groupBy('tgl')
+            ->pluck('total', 'tgl');
+
+        $namaHari = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+        $grafik = collect(range(6, 0))->map(function ($i) use ($namaHari, $harianMap) {
+            $tgl = now()->subDays($i);
+
+            return [
+                'label' => $namaHari[$tgl->dayOfWeek],
+                'total' => (int) ($harianMap[$tgl->toDateString()] ?? 0),
+            ];
+        });
+
+        return view('admin.dashboard', compact('pembayaranBerhasil', 'totalBooking', 'tiketHariIni', 'grafik'));
     }
 
     public function pesananIndex(Request $request)
@@ -27,15 +50,15 @@ class AdminDashboardController extends Controller
         $query = Pesanan::with(['user', 'details.tiket']);
 
         if ($request->filled('search')) {
-            $s = $request->search;
+            $s = addcslashes($request->string('search')->toString(), '%_\\');
             $query->where('kode_transaksi', 'like', "%{$s}%");
         }
 
         if ($request->filled('status')) {
             if ($request->status === 'berhasil') {
-                $query->whereIn('status_pembayaran', ['berhasil', 'paid', 'settlement', 'SUCCESS']);
+                $query->where('status_pesanan', self::STATUS_LUNAS);
             } else {
-                $query->whereNotIn('status_pembayaran', ['berhasil', 'paid', 'settlement', 'SUCCESS']);
+                $query->where('status_pesanan', '!=', self::STATUS_LUNAS);
             }
         }
 
@@ -43,7 +66,7 @@ class AdminDashboardController extends Controller
             $query->whereDate('tanggal_kunjungan', $request->kunjungan);
         }
 
-        $pesanans = $query->orderByDesc('pesanan_id')->get();
+        $pesanans = $query->orderByDesc('pesanan_id')->paginate(15)->withQueryString();
         $jenisTikets = Tiket::all();
 
         return view('admin.pesanan-index', compact('pesanans', 'jenisTikets'));
@@ -51,49 +74,145 @@ class AdminDashboardController extends Controller
 
     public function pesananShow($pesanan_id)
     {
-        $pesanan = Pesanan::with(['user', 'details.tiket'])->findOrFail($pesanan_id);
+        $relations = ['user', 'details.tiket'];
+        if (method_exists(Pesanan::class, 'eTikets')) {
+            $relations[] = 'eTikets';
+        }
+
+        $pesanan = Pesanan::with($relations)->findOrFail($pesanan_id);
+
         return view('admin.pesanan-show', compact('pesanan'));
     }
 
     public function laporanIndex(Request $request)
     {
-        $paidStatuses = ['berhasil', 'paid', 'settlement', 'SUCCESS'];
+        [$periode, $dari, $sampai] = $this->resolvePeriodeRange($request);
 
-        $pendapatanTerverifikasi = Pesanan::whereIn('status_pembayaran', $paidStatuses)->sum('total_bayar');
-        $transaksiSuccess = Pesanan::whereIn('status_pembayaran', $paidStatuses)->count();
-        $tiketTerjual = ETiket::count();
+        $pesananQuery = Pesanan::query()
+            ->where('status_pesanan', self::STATUS_LUNAS)
+            ->whereBetween('created_at', ["{$dari} 00:00:00", "{$sampai} 23:59:59"]);
+
+        $pendapatanTerverifikasi = (clone $pesananQuery)->sum('total_pembayaran');
+        $transaksiSuccess = (clone $pesananQuery)->count();
 
         $rekapJenis = DB::table('detail_pesanan')
             ->join('tiket', 'detail_pesanan.tiket_id', '=', 'tiket.tiket_id')
             ->join('pesanan', 'detail_pesanan.pesanan_id', '=', 'pesanan.pesanan_id')
-            ->whereIn('pesanan.status_pembayaran', $paidStatuses)
+            ->where('pesanan.status_pesanan', self::STATUS_LUNAS)
+            ->whereBetween('pesanan.created_at', ["{$dari} 00:00:00", "{$sampai} 23:59:59"])
             ->select(
                 'tiket.nama_tiket',
-                DB::raw('SUM(detail_pesanan.jumlah) as total_terjual'),
+                DB::raw('SUM(detail_pesanan.jumlah_tiket) as total_terjual'),
                 DB::raw('SUM(detail_pesanan.subtotal) as total_pendapatan')
             )
             ->groupBy('tiket.tiket_id', 'tiket.nama_tiket')
+            ->orderByDesc('total_terjual')
             ->get();
 
+        $tiketTerjual = (int) $rekapJenis->sum('total_terjual');
+
+        $harianMap = DB::table('detail_pesanan')
+            ->join('pesanan', 'detail_pesanan.pesanan_id', '=', 'pesanan.pesanan_id')
+            ->where('pesanan.status_pesanan', self::STATUS_LUNAS)
+            ->whereBetween('pesanan.created_at', ["{$dari} 00:00:00", "{$sampai} 23:59:59"])
+            ->selectRaw('DATE(pesanan.created_at) as tgl, SUM(detail_pesanan.jumlah_tiket) as total')
+            ->groupBy('tgl')
+            ->pluck('total', 'tgl');
+
+        $namaHari = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+        $start = Carbon::parse($dari);
+        $end = Carbon::parse($sampai);
+        $grafikHarian = collect();
+
+        $daysDiff = max(0, $start->diffInDays($end));
+        $step = $daysDiff > 13 ? (int) ceil(($daysDiff + 1) / 14) : 1;
+
+        for ($cursor = $start->copy(); $cursor->lte($end); $cursor->addDays($step)) {
+            $key = $cursor->toDateString();
+            $grafikHarian->push([
+                'label' => $daysDiff <= 13 ? $namaHari[$cursor->dayOfWeek] : $cursor->format('d/m'),
+                'total' => (int) ($harianMap[$key] ?? 0),
+            ]);
+        }
+
         return view('admin.laporan-index', compact(
+            'periode',
+            'dari',
+            'sampai',
             'pendapatanTerverifikasi',
             'transaksiSuccess',
             'tiketTerjual',
-            'rekapJenis'
+            'rekapJenis',
+            'grafikHarian'
         ));
     }
 
-    public function laporanExport()
+    public function laporanExport(Request $request): StreamedResponse
     {
-        $rows = Pesanan::whereIn('status_pembayaran', ['berhasil', 'paid', 'settlement', 'SUCCESS'])->get();
-        $csv = "Kode Transaksi,Tanggal Kunjungan,Total Bayar,Status\n";
-        foreach ($rows as $r) {
-            $csv .= "{$r->kode_transaksi},{$r->tanggal_kunjungan},{$r->total_bayar},{$r->status_pembayaran}\n";
+        [$periode, $dari, $sampai] = $this->resolvePeriodeRange($request);
+
+        $rows = Pesanan::query()
+            ->where('status_pesanan', self::STATUS_LUNAS)
+            ->whereBetween('created_at', ["{$dari} 00:00:00", "{$sampai} 23:59:59"])
+            ->orderByDesc('pesanan_id')
+            ->cursor();
+
+        $sanitizeCsv = static function ($value): string {
+            $text = (string) ($value ?? '');
+            if ($text !== '' && preg_match('/^[=+\-@\t\r]/', $text)) {
+                return "'" . $text;
+            }
+
+            return $text;
+        };
+
+        $filename = "laporan-the-village-{$periode}-" . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($rows, $sanitizeCsv) {
+            $handle = fopen('php://output', 'w');
+            fwrite($handle, "\xEF\xBB\xBF");
+
+            fputcsv($handle, ['Kode Transaksi', 'Tanggal Kunjungan', 'Total Bayar', 'Status']);
+
+            foreach ($rows as $r) {
+                fputcsv($handle, [
+                    $sanitizeCsv($r->kode_transaksi),
+                    $sanitizeCsv($r->tanggal_kunjungan),
+                    $sanitizeCsv($r->total_pembayaran),
+                    $sanitizeCsv($r->status_pesanan),
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
+
+    private function resolvePeriodeRange(Request $request): array
+    {
+        $periode = $request->input('periode', '7d');
+        $today = now()->toDateString();
+
+        if ($periode === 'today') {
+            return ['today', $today, $today];
         }
 
-        return response($csv, 200, [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="laporan-the-village.csv"',
-        ]);
+        if ($periode === '30d') {
+            return ['30d', now()->subDays(29)->toDateString(), $today];
+        }
+
+        if ($periode === 'custom' && $request->filled('dari') && $request->filled('sampai')) {
+            $dari = Carbon::parse($request->dari)->toDateString();
+            $sampai = Carbon::parse($request->sampai)->toDateString();
+
+            if ($dari > $sampai) {
+                [$dari, $sampai] = [$sampai, $dari];
+            }
+
+            return ['custom', $dari, $sampai];
+        }
+
+        return ['7d', now()->subDays(6)->toDateString(), $today];
     }
 }
