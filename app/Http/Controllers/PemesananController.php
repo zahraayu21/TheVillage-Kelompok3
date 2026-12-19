@@ -55,8 +55,16 @@ class PemesananController extends Controller
             404
         );
 
-        // Cegah pembayaran ulang.
-        if ($pesanan->status_pesanan === 'pembayaran_berhasil') {
+        $pesanan->load(
+            'pembayaran',
+            'detailPesanans.tiket'
+        );
+
+        // Cegah pembayaran ulang jika sudah berhasil.
+        if (
+            $pesanan->status_pesanan === 'pembayaran_berhasil' ||
+            $pesanan->pembayaran?->status_pembayaran === 'pembayaran_berhasil'
+        ) {
             return redirect()
                 ->route('pesanan.checkout', $pesanan->pesanan_id)
                 ->with('error', 'Pesanan ini sudah dibayar.');
@@ -72,7 +80,7 @@ class PemesananController extends Controller
                 ->with('error', 'Konfigurasi pembayaran belum tersedia.');
         }
 
-        // Konfigurasi Midtrans.
+        // Konfigurasi Midtrans Sandbox.
         Config::$serverKey = $serverKey;
         Config::$clientKey = $clientKey;
         Config::$isProduction = (bool) config(
@@ -82,9 +90,7 @@ class PemesananController extends Controller
         Config::$isSanitized = true;
         Config::$is3ds = true;
 
-        $pesanan->load('detailPesanans.tiket');
-
-        // Midtrans menggunakan nominal Rupiah dalam bilangan bulat.
+        // Hitung total pembayaran.
         $grossAmount = (int) round(
             (float) $pesanan->total_pembayaran
         );
@@ -95,19 +101,41 @@ class PemesananController extends Controller
                 ->with('error', 'Total pembayaran tidak valid.');
         }
 
+        // Buat kode transaksi baru setiap percobaan pembayaran.
+        // Panjang kode 24 karakter, mengikuti format kode awal.
+        $orderId = 'TV-' .
+            now()->format('YmdHis') .
+            '-' .
+            Str::upper(Str::random(6));
+
+        // Siapkan item transaksi.
+        $itemDetails = $pesanan->detailPesanans->map(
+            function ($detail) {
+                return [
+                    'id' => (string) $detail->tiket_id,
+                    'price' => (int) round(
+                        (float) $detail->harga_satuan
+                    ),
+                    'quantity' => (int) $detail->jumlah_tiket,
+                    'name' => $detail->tiket->nama_tiket
+                        ?? 'Tiket The Village',
+                ];
+            }
+        )->values()->all();
+
         $params = [
             'transaction_details' => [
-                'order_id' => $pesanan->kode_transaksi,
+                'order_id' => $orderId,
                 'gross_amount' => $grossAmount,
             ],
 
-            // Arahkan kembali ke halaman pembayaran berhasil.
             'callbacks' => [
                 'finish' => route('pesanan.berhasil', [
                     'pesanan' => $pesanan->pesanan_id,
                 ]),
             ],
 
+            // Aktifkan metode pembayaran QRIS.
             'enabled_payments' => [
                 'other_qris',
             ],
@@ -118,41 +146,46 @@ class PemesananController extends Controller
                 'phone' => $pesanan->no_hp_pemesan,
             ],
 
-            'item_details' => $pesanan->detailPesanans->map(
-                function ($detail) {
-                    return [
-                        'id' => (string) $detail->tiket_id,
-                        'price' => (int) round(
-                            (float) $detail->harga_satuan
-                        ),
-                        'quantity' => (int) $detail->jumlah_tiket,
-                        'name' => $detail->tiket->nama_tiket
-                            ?? 'Tiket The Village',
-                    ];
-                }
-            )->values()->all(),
+            'item_details' => $itemDetails,
         ];
 
         try {
-            // Membuat transaksi Snap Midtrans.
+            // Buat transaksi Snap Midtrans.
             $transaction = Snap::createTransaction($params);
 
-            // Simpan informasi pembayaran ke database.
+            // Pastikan respons Midtrans memiliki token dan URL.
+            if (
+                empty($transaction->token) ||
+                empty($transaction->redirect_url)
+            ) {
+                throw new \Exception(
+                    'Respons transaksi Midtrans tidak lengkap.'
+                );
+            }
+
+            // Simpan kode transaksi terbaru.
+            $pesanan->kode_transaksi = $orderId;
+            $pesanan->save();
+
+            // Simpan informasi pembayaran.
             $pesanan->pembayaran()->updateOrCreate(
                 [],
                 [
                     'metode_pembayaran' => 'QRIS',
-                    'jumlah_bayar' => $pesanan->total_pembayaran,
+                    'jumlah_bayar' => $grossAmount,
                     'status_pembayaran' => 'menunggu_pembayaran',
                     'snap_token' => $transaction->token,
                     'snap_redirect_url' => $transaction->redirect_url,
                 ]
             );
 
-            // Arahkan pengguna ke halaman pembayaran Midtrans.
-            return redirect()->away($transaction->redirect_url);
+            // Arahkan pengunjung ke halaman pembayaran Midtrans.
+            return redirect()->away(
+                $transaction->redirect_url
+            );
 
         } catch (\Throwable $e) {
+            // Simpan detail error ke laravel.log.
             report($e);
 
             return redirect()
@@ -169,19 +202,17 @@ class PemesananController extends Controller
      */
     public function berhasil(Pesanan $pesanan): View|RedirectResponse
     {
-        // Pastikan pesanan milik pengguna yang sedang login.
         abort_unless(
             (int) $pesanan->user_id === (int) auth()->id(),
             404
         );
 
-        // Ambil detail pesanan dan pembayaran.
         $pesanan->load(
             'detailPesanans.tiket',
             'pembayaran'
         );
 
-        // Periksa status pembayaran dari database.
+        // Pastikan pembayaran sudah dikonfirmasi oleh Midtrans.
         if (
             $pesanan->status_pesanan !== 'pembayaran_berhasil' ||
             !$pesanan->pembayaran ||
@@ -195,7 +226,6 @@ class PemesananController extends Controller
                 );
         }
 
-        // Tampilkan halaman pembayaran berhasil.
         return view('pesanan.berhasil', [
             'pesanan' => $pesanan,
         ]);
@@ -325,7 +355,6 @@ class PemesananController extends Controller
             ->get()
             ->keyBy('tiket_id');
 
-        // Periksa apakah semua tiket masih aktif.
         if ($selectedTickets->count() !== count($ticketIds)) {
             session()->forget('pesanan_draft');
 
@@ -504,7 +533,11 @@ class PemesananController extends Controller
         ) {
             $pesanan = Pesanan::create([
                 'kode_transaksi' =>
-                    'TV-' . now()->format('YmdHis') . '-' . Str::upper(Str::random(6)),
+                    'TV-' .
+                    now()->format('YmdHis') .
+                    '-' .
+                    Str::upper(Str::random(6)),
+
                 'user_id' => auth()->id(),
                 'nama_pemesan' => $validated['nama_pemesan'],
                 'email_pemesan' => $validated['email_pemesan'],
