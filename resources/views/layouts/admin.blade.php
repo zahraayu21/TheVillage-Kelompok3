@@ -33,20 +33,11 @@
                         <span>📋</span> Pesanan
                     </a>
                     <a href="{{ route('admin.validasi.index') }}" class="nav-item {{ request()->routeIs('admin.validasi.*') ? 'active' : '' }}">
-                        <span>🎟️</span> Validasi Tiket
+                        <span>🎟️</span> Tiket User
                     </a>
-
-                    {{-- Master data (Anggota 4) --}}
                     <a href="{{ route('admin.tiket.index') }}" class="nav-item {{ request()->routeIs('admin.tiket.*') ? 'active' : '' }}">
-                        <span>🎫</span> Jenis Tiket
+                        <span>🎫</span> Kelola Tiket
                     </a>
-                    <a href="{{ url('/admin/area-wisata') }}" class="nav-item {{ request()->is('admin/area-wisata*') ? 'active' : '' }}">
-                        <span>🏞️</span> Area Wisata
-                    </a>
-                    <a href="{{ url('/admin/faq') }}" class="nav-item {{ request()->is('admin/faq*') ? 'active' : '' }}">
-                        <span>❓</span> FAQ
-                    </a>
-
                     <a href="{{ route('admin.laporan.index') }}" class="nav-item {{ request()->routeIs('admin.laporan.*') ? 'active' : '' }}">
                         <span>📊</span> Laporan
                     </a>
