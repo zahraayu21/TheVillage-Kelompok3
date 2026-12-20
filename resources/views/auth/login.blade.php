@@ -63,7 +63,6 @@
     </form>
 
     <div class="switch-page">
-        <span>Belum punya akun?</span>
         <a href="{{ route('register') }}">Buat Akun</a>
     </div>
 @endsection
