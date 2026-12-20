@@ -1,14 +1,18 @@
 <?php
-
+// Class dasar untuk menjalankan migration
 use Illuminate\Database\Migrations\Migration;
+// Class untuk mendefinisikan struktur kolom tabel
 use Illuminate\Database\Schema\Blueprint;
+// Facade untuk membuat, mengubah, dan menghapus tabel
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
+    // ==========================================
+    // TABEL 1: ADMINS
+    // Fungsi: Menyimpan akun dan data admin
+    // ==========================================
+
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('admins', function (Blueprint $table) {
@@ -16,10 +20,14 @@ return new class extends Migration
             $table->string('nama_admin', 100);
             $table->string('email', 100)->unique();
             $table->string('password');
-            $table->string('jabatan', 100);
             $table->timestamp('last_login')->nullable();
             $table->timestamps();
         });
+    // ==========================================
+    // TABEL 2: AREA_WISATA                                                         
+    // Fungsi : Menyimpan informasi tentang area wisata yang tersedia di desa wisata    
+    // ==========================================
+
 
         Schema::create('area_wisata', function (Blueprint $table) {
             $table->increments('area_id');
@@ -28,6 +36,11 @@ return new class extends Migration
             $table->string('deskripsi_singkat', 255);
             $table->enum('status_operasional', ['tersedia', 'tutup_sementara'])->default('tersedia');
         });
+    // ==========================================
+    // TABEL 3 :FAQ                                                         
+    // Fungsi  : Menyimpan pertanyaan dan jawaban yang sering diajukan oleh pengunjung desa wisata    
+    // ==========================================
+
 
         Schema::create('faq', function (Blueprint $table) {
             $table->increments('faq_id');
@@ -36,6 +49,11 @@ return new class extends Migration
             $table->text('jawaban');
             $table->integer('urutan');
         });
+         // ==========================================
+        // TABEL 3 :INFORMASI_WISATA                                                        
+        // Fungsi  : Menyimpan informasi tentang destinasi wisata   
+        // ==========================================
+
 
         Schema::create('informasi_wisata', function (Blueprint $table) {
             $table->increments('info_id');
@@ -46,6 +64,10 @@ return new class extends Migration
             $table->string('no_whatsapp', 20);
             $table->string('email', 100);
         });
+        // ==========================================
+        // TABEL 4 :TIKET                                                       
+        // Fungsi    : Menyimpan informasi tentang tiket yang tersedia untuk pembelian oleh pengunjung desa wisata  
+        // ==========================================
 
         Schema::create('tiket', function (Blueprint $table) {
             $table->increments('tiket_id');
@@ -56,6 +78,10 @@ return new class extends Migration
             $table->string('gambar_url', 255);
             $table->boolean('is_active')->default(true);
         });
+        // ==========================================
+        // TABEL 5 :PESANAN                                                       
+        // Fungsi    : Menyimpan informasi tentang pesanan tiket yang dibuat   
+        // ==========================================
 
         Schema::create('pesanan', function (Blueprint $table) {
             $table->id('pesanan_id');
@@ -71,6 +97,10 @@ return new class extends Migration
                 ->default('menunggu_pembayaran');
             $table->timestamps();
         });
+        // ==========================================
+        // Tabel 6 :PEMBAYARAN                                                      
+        // Fungsi : Menyimpan informasi tentang pembayaran yang dilakukan  
+        // ==========================================
 
         Schema::create('pembayaran', function (Blueprint $table) {
             $table->id('pembayaran_id');
@@ -82,6 +112,11 @@ return new class extends Migration
             $table->timestamp('waktu_bayar')->nullable();
         });
 
+        // ==========================================
+        // TABEL 7 :DETAIL_PESANAN                                                      
+        // Fungsi : Menyimpan rincian tiket yang dipesan dalam setiap pesanan 
+        // ==========================================
+
         Schema::create('detail_pesanan', function (Blueprint $table) {
             $table->id('detail_id');
             $table->foreignId('pesanan_id')->constrained('pesanan', 'pesanan_id')->cascadeOnDelete();
@@ -91,6 +126,10 @@ return new class extends Migration
             $table->decimal('harga_satuan', 12, 2);
             $table->decimal('subtotal', 12, 2);
         });
+        // ==========================================
+        // TABEL 8 :E_TIKET                                                      
+        // Fungsi : Menyimpan informasi tentang e-tiket yang diterbitkan untuk setiap detail pesanan 
+        // ==========================================
 
         Schema::create('e_tiket', function (Blueprint $table) {
             $table->id('eticket_id');
@@ -108,18 +147,20 @@ return new class extends Migration
     }
 
     /**
-     * Reverse the migrations.
-     */
-    public function down(): void
-    {
-        Schema::dropIfExists('e_tiket');
-        Schema::dropIfExists('detail_pesanan');
-        Schema::dropIfExists('pembayaran');
-        Schema::dropIfExists('pesanan');
-        Schema::dropIfExists('tiket');
-        Schema::dropIfExists('informasi_wisata');
-        Schema::dropIfExists('faq');
-        Schema::dropIfExists('area_wisata');
-        Schema::dropIfExists('admins');
-    }
+ * Membatalkan migration dengan menghapus tabel.
+ * Penghapusan dilakukan dari tabel anak ke tabel induk
+ * untuk menghindari konflik Foreign Key.
+ */
+public function down(): void
+{
+    Schema::dropIfExists('e_tiket');          // E-Tiket dan QR Code
+    Schema::dropIfExists('detail_pesanan');   // Rincian pesanan
+    Schema::dropIfExists('pembayaran');       // Data pembayaran
+    Schema::dropIfExists('pesanan');          // Data pemesanan
+    Schema::dropIfExists('tiket');            // Jenis tiket
+    Schema::dropIfExists('informasi_wisata'); // Informasi wisata
+    Schema::dropIfExists('faq');              // Pertanyaan umum
+    Schema::dropIfExists('area_wisata');       // Area wisata
+    Schema::dropIfExists('admins');           // Akun admin
+}
 };
