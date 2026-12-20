@@ -186,6 +186,24 @@ class TiketController extends Controller
         return redirect()->route('admin.tiket.index')->with('success', 'Tiket berhasil diperbarui.');
     }
 
+    public function toggleStatus(Request $request, Tiket $tiket)
+    {
+        $nextStatus = $request->has('is_active')
+            ? $request->boolean('is_active')
+            : ! (bool) $tiket->is_active;
+
+        $tiket->update(['is_active' => $nextStatus]);
+
+        return redirect()
+            ->route('admin.tiket.index')
+            ->with(
+                'success',
+                $nextStatus
+                    ? "Tiket \"{$tiket->nama_tiket}\" berhasil diaktifkan."
+                    : "Tiket \"{$tiket->nama_tiket}\" berhasil dinonaktifkan."
+            );
+    }
+
     public function destroy(Tiket $tiket)
     {
         try {

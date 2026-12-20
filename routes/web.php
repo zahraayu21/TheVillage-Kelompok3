@@ -182,6 +182,8 @@ Route::prefix('admin')
                 ->name('dashboard');
 
              // Master data (Anggota 4)
+             Route::patch('tiket/{tiket}/toggle-status', [AdminTiketController::class, 'toggleStatus'])
+                 ->name('tiket.toggle-status');
              Route::resource('tiket', AdminTiketController::class)->except(['show']);
 
             Route::get('/pesanan', [AdminDashboardController::class, 'pesananIndex'])
