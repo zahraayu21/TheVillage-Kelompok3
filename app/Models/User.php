@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -18,23 +17,17 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    protected $table = 'users';
+
     protected $primaryKey = 'user_id';
 
-    /**
-     * Get the orders placed by the user.
-     *
-     * @return HasMany<Pesanan, $this>
-     */
+    /** @return HasMany<Pesanan, $this> */
     public function pesanans(): HasMany
     {
         return $this->hasMany(Pesanan::class, 'user_id', 'user_id');
     }
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     protected function casts(): array
     {
         return [
