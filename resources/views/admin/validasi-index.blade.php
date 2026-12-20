@@ -50,8 +50,8 @@
                     @foreach ($tickets as $ticket)
                         <tr>
                             <td><strong>{{ $ticket->kode_tiket }}</strong></td>
-                            <td style="color: var(--text-muted);">{{ $ticket->detail->pesanan->kode_transaksi ?? '-' }}</td>
-                            <td>{{ $ticket->detail->tiket->nama_tiket ?? 'Tiket Masuk' }}</td>
+                            <td style="color: var(--text-muted);">{{ $ticket->detailPesanan->pesanan->kode_transaksi ?? '-' }}</td>
+                            <td>{{ $ticket->detailPesanan->tiket->nama_tiket ?? 'Tiket Masuk' }}</td>
                             <td>{{ \Carbon\Carbon::parse($ticket->tanggal_berlaku)->translatedFormat('d M Y') }}</td>
                             <td>{{ $ticket->nama_pemilik }}</td>
                             <td>
@@ -67,10 +67,10 @@
                                 <button type="button" class="action-link"
                                     data-kode="{{ $ticket->kode_tiket }}"
                                     data-token="{{ $ticket->qr_code_token }}"
-                                    data-jenis="{{ $ticket->detail->tiket->nama_tiket ?? 'Tiket Masuk' }}"
+                                    data-jenis="{{ $ticket->detailPesanan->tiket->nama_tiket ?? 'Tiket Masuk' }}"
                                     data-tanggal="{{ \Carbon\Carbon::parse($ticket->tanggal_berlaku)->translatedFormat('d M Y') }}"
                                     data-pemilik="{{ $ticket->nama_pemilik }}"
-                                    data-transaksi="{{ $ticket->detail->pesanan->kode_transaksi ?? '-' }}"
+                                    data-transaksi="{{ $ticket->detailPesanan->pesanan->kode_transaksi ?? '-' }}"
                                     data-status="{{ $ticket->status_tiket }}"
                                     data-action="{{ route('admin.validasi.konfirmasi', $ticket->eticket_id) }}"
                                     onclick="openTicketDrawer(this)">

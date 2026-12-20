@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\DetailPesanan;
 use App\Models\ETiket;
+use App\Models\Tiket;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -13,7 +14,7 @@ class ValidasiTiketController extends Controller
 {
     public function index(Request $request)
     {
-        $query = ETiket::with(['detail.pesanan', 'detail.tiket']);
+        $query = ETiket::with(['detailPesanan.pesanan', 'detailPesanan.tiket']);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -23,13 +24,25 @@ class ValidasiTiketController extends Controller
             });
         }
 
+        if ($request->filled('jenis')) {
+            $jenis = $request->jenis;
+            $query->whereHas('detailPesanan', function ($q) use ($jenis) {
+                $q->where('tiket_id', $jenis);
+            });
+        }
+
+        if ($request->filled('tanggal')) {
+            $query->whereDate('tanggal_berlaku', $request->tanggal);
+        }
+
         if ($request->filled('status')) {
             $query->where('status_tiket', $request->status);
         }
 
         $tickets = $query->orderByDesc('eticket_id')->get();
+        $jenisTikets = Tiket::orderBy('nama_tiket')->get();
 
-        return view('admin.validasi-index', compact('tickets'));
+        return view('admin.validasi-index', compact('tickets', 'jenisTikets'));
     }
 
     public function generateDummy()
