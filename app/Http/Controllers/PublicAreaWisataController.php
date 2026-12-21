@@ -29,7 +29,7 @@ class PublicAreaWisataController extends Controller
             ->orderBy('area_id')
             ->get();
 
-        return view('areawisata.index', [
+        return view('areawisata.public', [
             'areas' => $areas,
             'kategoriAktif' => $kategoriAktif,
             'kategoriTersedia' => $kategoriTersedia,
