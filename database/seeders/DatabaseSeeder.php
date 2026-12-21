@@ -1,17 +1,17 @@
-<?php 
- 
-namespace Database\Seeders; 
- 
-use Illuminate\Database\Seeder; 
- 
-class DatabaseSeeder extends Seeder 
-{ 
-    public function run(): void 
-    { 
-            $this->call([
-        adminSeeder::class,
-        UserSeeder::class,
-        TiketSeeder::class,
-        ]); 
-    } 
+<?php
+
+namespace Database\Seeders;
+
+use Illuminate\Database\Seeder;
+
+class DatabaseSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $this->call([
+            JenisTiketSeeder::class,
+            AreaWisataSeeder::class,
+            FaqSeeder::class,
+        ]);
+    }
 }

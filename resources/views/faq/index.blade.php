@@ -1,153 +1,119 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bantuan - The Village</title>
-    <style>
-        * { box-sizing: border-box; }
-        body { margin: 0; color: #333; font-family: Arial, Helvetica, sans-serif; }
-        a { color: inherit; text-decoration: none; }
-        .navbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 7%; border-bottom: 1px solid #eee; }
-        .logo { display: block; width: 50px; flex: 0 0 50px; }
-        .logo img { display: block; width: 100%; height: auto; }
-        .nav-links, .account-links { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; font-size: 13px; }
-        .container { width: min(100% - 40px, 1120px); margin: 28px auto 60px; }
-        .breadcrumb { margin-bottom: 30px; color: #777; font-size: 12px; }
-        .eyebrow { color: #e94e0b; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
-        h1 { margin: 8px 0; font-size: clamp(28px, 4vw, 38px); }
-        .intro { color: #777; font-size: 14px; }
-        .search { width: min(100%, 760px); margin: 24px 0 18px; }
-        .search input { width: 100%; padding: 14px 16px; border: 1px solid #e5e5e5; border-radius: 9px; font-size: 14px; }
-        .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 30px; }
-        .filter { padding: 9px 15px; border: 1px solid #ddd; border-radius: 24px; color: #666; font-size: 12px; }
-        .filter.active, .button { border-color: #e94e0b; background: #e94e0b; color: #fff; }
-        .content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px; align-items: start; }
-        h2 { margin: 0 0 16px; font-size: 21px; }
-        .faq-item { margin-bottom: 10px; padding: 15px 18px; border: 1px solid #e8e8e8; border-radius: 9px; }
-        summary { cursor: pointer; font-weight: 700; }
-        .category { display: block; margin-bottom: 7px; color: #e94e0b; font-size: 10px; font-weight: 800; text-transform: uppercase; }
-        .answer { margin: 12px 0 0; color: #666; font-size: 13px; line-height: 1.6; }
-        .contact { display: none; padding: 22px; border-radius: 11px; background: #252525; color: #fff; }
-        .contact h2 { font-size: 25px; font-weight: 500; }
-        .contact p { color: #ccc; font-size: 13px; line-height: 1.5; }
-        .button { display: inline-flex; align-items: center; justify-content: center; padding: 11px 15px; border-radius: 7px; font-size: 12px; font-weight: 700; }
-        .contact .button { margin-top: 10px; }
-        .empty { padding: 24px; border: 1px dashed #ddd; border-radius: 9px; color: #777; }
-        footer { display: grid; grid-template-columns: 1.2fr .9fr 1.1fr 1.1fr; gap: 28px; padding: 28px max(5%, calc((100% - 1200px) / 2)); border-top: 1px solid #eee; color: #777; font-size: 11px; }
-        footer strong { display: block; margin-bottom: 9px; color: #333; }
-        footer a:not(.footer-brand) { display: block; margin: 6px 0; }
-        .footer-brand img, .footer-logo { display: block; width: 66px; height: auto; }
-        .footer-description { max-width: 190px; line-height: 1.6; }
-        .footer-copyright { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid #eee; }
-        @media (max-width: 760px) { .navbar { align-items: flex-start; flex-direction: column; } .content { grid-template-columns: 1fr; } footer { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-        @media (max-width: 520px) { footer { grid-template-columns: 1fr; } .footer-copyright { grid-column: auto; } }
-    </style>
-</head>
-<body>
-    <header class="navbar">
-         <a class="logo" href="{{ route('home') }}" aria-label="Beranda The Village">
-            <img src="{{ asset('images/logo-the-village.jpeg') }}" alt="Logo The Village">
-        </a>
-        <nav class="nav-links" aria-label="Navigasi utama">
-            <a href="{{ route('home') }}">Beranda</a>
-            <a href="{{ route('home') }}#tiket">Tiket</a>
-            <a href="{{ route('tentang-kami.index') }}">Tentang Kami</a>
-            <a href="{{ route('area-wisata.index') }}">Area Wisata</a>
-            <a href="{{ route('faq.index') }}">Bantuan</a>
-        </nav>
-        <div class="account-links">
-            @auth
-                <a href="{{ route('profile.edit') }}">Profil</a>
-            @else
-                <a href="{{ route('login') }}">Masuk</a>
-                <a class="button" href="{{ route('register') }}">Daftar</a>
-            @endauth
+@extends('layouts.admin')
+
+@section('title', 'Kelola FAQ')
+
+@section('content')
+<div class="space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-semibold text-gray-900">FAQ</h1>
+            <p class="text-sm text-gray-500">Kelola pertanyaan yang sering diajukan pengunjung.</p>
         </div>
-    </header>
+        <a href="{{ route('admin.faq.create') }}"
+           class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700">
+            + Tambah FAQ
+        </a>
+    </div>
 
-    <main class="container">
-        <div class="breadcrumb"><a href="{{ route('home') }}">Beranda</a> / Bantuan</div>
-        <div class="eyebrow">Kami siap membantu</div>
-        <h1>Pusat Bantuan</h1>
-        <p class="intro">Temukan jawaban seputar tiket, lokasi, jadwal, dan persiapan kunjungan.</p>
+    @if (session('success'))
+        <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+            {{ session('success') }}
+        </div>
+    @endif
 
-        <form class="search" method="GET" action="{{ route('faq.index') }}">
-            @if ($kategoriAktif !== 'Semua')
-                <input type="hidden" name="kategori" value="{{ $kategoriAktif }}">
-            @endif
-            <input type="search" name="q" value="{{ $kataKunci }}" placeholder="Cari informasi yang kamu butuhkan">
-        </form>
+    @if (session('error'))
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {{ session('error') }}
+        </div>
+    @endif
 
-        <nav class="filters" aria-label="Filter kategori FAQ">
-            @foreach ($kategoriTersedia as $kategori)
-                <a class="filter {{ $kategoriAktif === $kategori ? 'active' : '' }}"
-                   href="{{ route('faq.index', array_filter(['kategori' => $kategori, 'q' => $kataKunci])) }}">
-                    {{ $kategori }}
-                </a>
-            @endforeach
-        </nav>
+    <form method="GET" action="{{ route('admin.faq.index') }}"
+          class="grid grid-cols-1 gap-3 rounded-xl border border-gray-200 bg-white p-4 md:grid-cols-4">
+        <input type="text" name="search" value="{{ request('search') }}"
+               placeholder="Cari pertanyaan, jawaban, kategori..."
+               class="rounded-lg border-gray-300 text-sm md:col-span-2">
 
-        <div class="content">
-            <section>
-                <h2>Pertanyaan yang sering diajukan</h2>
+        <select name="status" class="rounded-lg border-gray-300 text-sm">
+            <option value="">Semua Status</option>
+            <option value="aktif" @selected(request('status') === 'aktif')>Aktif</option>
+            <option value="nonaktif" @selected(request('status') === 'nonaktif')>Nonaktif</option>
+        </select>
+
+        <div class="flex gap-2">
+            <button type="submit"
+                    class="flex-1 rounded-lg bg-gray-900 px-3 py-2 text-sm font-medium text-white hover:bg-gray-800">
+                Filter
+            </button>
+            <a href="{{ route('admin.faq.index') }}"
+               class="rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                Reset
+            </a>
+        </div>
+    </form>
+
+    <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+        <table class="min-w-full divide-y divide-gray-200 text-sm">
+            <thead class="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-500">
+                <tr>
+                    <th class="px-4 py-3">Urutan</th>
+                    <th class="px-4 py-3">Kategori</th>
+                    <th class="px-4 py-3">Pertanyaan & Jawaban</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3 text-right">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
                 @forelse ($faqs as $faq)
-                    <details class="faq-item">
-                        <summary><span class="category">{{ $faq->kategori }}</span>{{ $faq->pertanyaan }}</summary>
-                        <p class="answer">{{ $faq->jawaban }}</p>
-                    </details>
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3 font-medium text-gray-700">{{ $faq->urutan ?? 0 }}</td>
+                        <td class="px-4 py-3 text-gray-600">{{ $faq->kategori ?: 'Umum' }}</td>
+                        <td class="px-4 py-3">
+                            <div class="font-medium text-gray-900">{{ $faq->pertanyaan }}</div>
+                            <div class="line-clamp-2 text-xs text-gray-500">{{ $faq->jawaban }}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            @if ($faq->is_active)
+                                <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
+                                    Aktif
+                                </span>
+                            @else
+                                <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
+                                    Nonaktif
+                                </span>
+                            @endif
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <div class="inline-flex items-center gap-2">
+                                <a href="{{ route('admin.faq.edit', $faq->getKey()) }}"
+                                   class="rounded-md border border-gray-300 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50">
+                                    Edit
+                                </a>
+                                <form action="{{ route('admin.faq.destroy', $faq->getKey()) }}"
+                                      method="POST"
+                                      onsubmit="return confirm('Hapus FAQ ini?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit"
+                                            class="rounded-md border border-red-200 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50">
+                                        Hapus
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
                 @empty
-                    <div class="empty">Belum ada jawaban untuk pencarian ini.</div>
+                    <tr>
+                        <td colspan="5" class="px-4 py-8 text-center text-gray-500">
+                            Belum ada data FAQ.
+                        </td>
+                    </tr>
                 @endforelse
-            </section>
-
-            <aside class="contact">
-                <div class="eyebrow">Kontak</div>
-                <h2>Butuh bantuan lain?</h2>
-                <p>Dapatkan bantuan dan informasi untuk kunjunganmu.</p>
-                <p>Baturraden<br>Hubungi petugas The Village</p>
-                <a class="button" href="{{ route('tentang-kami.index') }}">Informasi lokasi</a>
-            </aside>
-        </div>
-    </main>
- <footer class="site-footer">
-    <div>
-        <a href="{{ route('home') }}" aria-label="Beranda The Village">
-            <img
-                class="footer-logo"
-                src="{{ asset('images/logo-the-village.jpeg') }}"
-                alt="Logo The Village"
-            >
-        </a>
-        <p class="footer-description">
-            Destinasi wisata keluarga dengan suasana yang hangat dan berkesan.
-        </p>
+            </tbody>
+        </table>
     </div>
 
     <div>
-        <strong>Navigasi</strong>
-        <a href="{{ route('home') }}">Beranda</a>
-        <a href="{{ route('tiket.index') }}">Tiket</a>
-        <a href="{{ route('tentang-kami.index') }}">Tentang Kami</a>
-        <a href="{{ route('area-wisata.index') }}">Area Wisata</a>
-        <a href="{{ route('faq.index') }}">Bantuan</a>
+        {{ $faqs->links() }}
     </div>
-
-    <div>
-        <strong>Kontak</strong>
-        <span>+62 812-9063-8000</span><br>
-        <span>thevillage@gmail.com</span>
-    </div>
-
-    <div>
-        <strong>Media Sosial</strong>
-        <span>Instagram: @thevillagepurwokerto</span><br>
-        <span>Facebook: officethevillage</span>
-    </div>
-
-    <div class="footer-copyright">
-        © {{ date('Y') }} The Village Purwokerto.
-    </div>
-    </footer>
-</body>
-</html>
+</div>
+@endsection
