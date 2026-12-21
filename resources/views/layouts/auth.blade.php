@@ -61,26 +61,15 @@
         }
 
         .brand {
-            display: grid;
-            width: 104px;
-            height: 62px;
-            margin: 0 auto 22px;
-            place-items: center;
-            border: 2px solid #fff;
-            border-radius: 50%;
-            background: #e94e0b;
-            color: #fff;
-            font-size: 13px;
-            font-weight: 800;
-            letter-spacing: 2px;
-            text-align: center;
-        }
+    width: 104px;
+    margin: 0 auto 22px;
+    }
 
-        .brand small {
-            display: block;
-            font-size: 7px;
-            letter-spacing: 1px;
-        }
+    .brand img {
+    display: block;
+    width: 100%;
+    height: auto;
+    }
 
         h1 {
             margin: 0 0 8px;
@@ -200,8 +189,9 @@
     <main class="auth-page">
         <section class="auth-card">
             <div class="brand">
-                <span><small>THE</small>VILLAGE</span>
-            </div>
+        <img src="{{ asset('images/logo-the-village.jpeg') }}"
+         alt="Logo The Village">
+        </div>
 
             @yield('content')
         </section>

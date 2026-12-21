@@ -18,20 +18,24 @@
         }
 
         .topbar {
-            display: flex;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
             align-items: center;
-            justify-content: space-between;
             gap: 20px;
             padding: 16px 7%;
             border-bottom: 1px solid #eee;
         }
-
         .logo {
-            color: #e94e0b;
-            font-size: 17px;
-            font-weight: 800;
-            text-decoration: none;
-        }
+                 display: flex;
+                align-items: center;
+                text-decoration: none;
+            }
+
+        .logo img {
+             display: block;
+             width: 66px;
+             height: auto;
+            }
 
         .nav-links {
             display: flex;
@@ -209,21 +213,27 @@
             .full-width {
                 grid-column: auto;
             }
+            .nav-links a:hover {
+            color: #e94e0b;
+            }
         }
     </style>
     
 </head>
 <body>
     <header class="topbar">
-        <a class="logo" href="{{ route('home') }}">THE VILLAGE</a>
+       <a class="logo" href="{{ route('home') }}">
+            <img src="{{ asset('images/logo-the-village.jpeg') }}"
+             alt="Logo The Village">
+         </a>
 
-        <nav class="nav-links">
-            <a href="{{ route('home') }}">Beranda</a>
-            <span>Tiket</span>
-            <span>Tentang Kami</span>
-            <span>Area Wisata</span>
-            <span>Bantuan</span>
-        </nav>
+       <nav class="nav-links">
+        <a href="{{ route('home') }}">Beranda</a>
+        <a href="{{ route('tiket.index') }}">Tiket</a>
+        <a href="{{ route('tentang-kami.index') }}">Tentang Kami</a>
+        <a href="{{ route('area-wisata.index') }}">Area Wisata</a>
+        <a href="{{ route('faq.index') }}">Bantuan</a>
+       </nav>
     </header>
 
     <main class="container">
