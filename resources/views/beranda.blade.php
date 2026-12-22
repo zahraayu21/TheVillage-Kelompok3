@@ -243,10 +243,15 @@
             font-size: 12px;
         }
 
-        .card-link {
+                .card-link {
             color: #e94e0b;
             font-size: 12px;
             font-weight: 700;
+        }
+
+        .fun-section .card-link {
+            display: block;
+            text-align: right;
         }
 
         .card-link.button {
@@ -421,7 +426,7 @@
 
         <div class="account-links">
             @auth
-                <a href="{{ route('profile.edit') }}">Profil</a>
+                <a href="{{ route('profile.index') }}">Profil</a>
             @else
                 <a href="{{ route('login') }}">Masuk</a>
                 <a class="button" href="{{ route('register') }}">Daftar</a>

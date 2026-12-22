@@ -308,7 +308,7 @@
 
         <div class="account-links">
             @auth
-                <a href="{{ route('profile.edit') }}">Profil</a>
+                <a href="{{ route('profile.index') }}">Profil</a>
             @else
                 <a href="{{ route('login') }}">Masuk</a>
                 <a class="button" href="{{ route('register') }}">Daftar</a>

@@ -13,14 +13,12 @@
         body {
             margin: 0;
             color: #333;
-            font-family: Arial, Helvetica, sans-serif;
+            font-family: 'Poppins', sans-serif;
         }
-
         a {
             color: inherit;
             text-decoration: none;
         }
-
         .navbar {
             display: flex;
             align-items: center;
@@ -361,7 +359,7 @@
 
         <div class="account-links">
             @auth
-                <a href="{{ route('profile.edit') }}">Profil</a>
+                <a href="{{ route('profile.index') }}">Profil</a>
             @else
                 <a href="{{ route('login') }}">Masuk</a>
                 <a class="button" href="{{ route('register') }}">Daftar</a>
@@ -397,11 +395,8 @@
         $fotoArea = [
             'Area Bermain' => 'gambar1.jpeg',
             'Kereta Wisata' => 'gambar4.jpeg',
-            'Interaksi Satwa' => 'outingclass.jpeg',
             'Perahu Keluarga' => 'gambar11.jpeg',
             'Aktivitas Edukasi' => 'gambar13.jpeg',
-            'Kebun Wisata' => 'gambar2.jpeg',
-            'Taman Bermain' => 'gambar8.jpeg',
         ];
     @endphp
 
