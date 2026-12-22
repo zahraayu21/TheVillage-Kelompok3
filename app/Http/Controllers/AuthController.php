@@ -47,12 +47,21 @@ class AuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        // 1. Cek login sebagai Admin terlebih dahulu
+        if (Auth::guard('admin')->attempt($credentials)) {
+            $request->session()->regenerate();
+
+            return redirect()->intended(route('admin.dashboard'));
+        }
+
+        // 2. Jika bukan Admin, cek login sebagai User
         if (Auth::guard('web')->attempt($credentials)) {
             $request->session()->regenerate();
 
             return redirect()->intended(route('home'));
         }
 
+        // 3. Jika keduanya gagal
         return back()
             ->withErrors([
                 'email' => 'Email atau kata sandi tidak sesuai.',
@@ -62,6 +71,7 @@ class AuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
+        Auth::guard('admin')->logout();
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
