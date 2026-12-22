@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\DetailPesanan;
 use App\Models\ETiket;
 use App\Models\Pesanan;
 use App\Models\Tiket;
@@ -53,8 +52,13 @@ class AdminDashboardController extends Controller
         if (method_exists(Pesanan::class, 'user')) {
             $relations[] = 'user';
         }
-        if (method_exists(Pesanan::class, 'details')) {
+        if (method_exists(Pesanan::class, 'detailPesanans')) {
+            $relations[] = 'detailPesanans.tiket';
+        } elseif (method_exists(Pesanan::class, 'details')) {
             $relations[] = 'details.tiket';
+        }
+        if (method_exists(Pesanan::class, 'pembayaran')) {
+            $relations[] = 'pembayaran';
         }
 
         $query = Pesanan::query();
@@ -67,24 +71,21 @@ class AdminDashboardController extends Controller
             $query->where(function ($q) use ($s) {
                 $q->where('kode_transaksi', 'like', "%{$s}%");
 
+                foreach (['nama_pemesan', 'email_pemesan', 'no_hp_pemesan'] as $col) {
+                    if (Schema::hasColumn('pesanan', $col)) {
+                        $q->orWhere($col, 'like', "%{$s}%");
+                    }
+                }
+
                 if (method_exists(Pesanan::class, 'user')) {
                     $q->orWhereHas('user', function ($u) use ($s) {
                         $u->where(function ($uq) use ($s) {
                             $hasAny = false;
-                            if (Schema::hasColumn('users', 'name')) {
-                                $uq->where('name', 'like', "%{$s}%");
-                                $hasAny = true;
-                            }
-                            if (Schema::hasColumn('users', 'nama')) {
-                                $uq->{$hasAny ? 'orWhere' : 'where'}('nama', 'like', "%{$s}%");
-                                $hasAny = true;
-                            }
-                            if (Schema::hasColumn('users', 'email')) {
-                                $uq->{$hasAny ? 'orWhere' : 'where'}('email', 'like', "%{$s}%");
-                                $hasAny = true;
-                            }
-                            if (Schema::hasColumn('users', 'no_hp')) {
-                                $uq->{$hasAny ? 'orWhere' : 'where'}('no_hp', 'like', "%{$s}%");
+                            foreach (['nama_lengkap', 'name', 'nama', 'email', 'no_telepon', 'no_hp'] as $col) {
+                                if (Schema::hasColumn('users', $col)) {
+                                    $uq->{$hasAny ? 'orWhere' : 'where'}($col, 'like', "%{$s}%");
+                                    $hasAny = true;
+                                }
                             }
                         });
                     });
@@ -100,11 +101,17 @@ class AdminDashboardController extends Controller
             }
         }
 
-        if ($request->filled('jenis_tiket') && method_exists(Pesanan::class, 'details')) {
+        if ($request->filled('jenis_tiket')) {
             $tiketId = $request->integer('jenis_tiket');
-            $query->whereHas('details', function ($d) use ($tiketId) {
-                $d->where('tiket_id', $tiketId);
-            });
+            if (method_exists(Pesanan::class, 'detailPesanans')) {
+                $query->whereHas('detailPesanans', function ($d) use ($tiketId) {
+                    $d->where('tiket_id', $tiketId);
+                });
+            } elseif (method_exists(Pesanan::class, 'details')) {
+                $query->whereHas('details', function ($d) use ($tiketId) {
+                    $d->where('tiket_id', $tiketId);
+                });
+            }
         }
 
         if ($request->filled('kunjungan')) {
@@ -123,15 +130,10 @@ class AdminDashboardController extends Controller
         if (method_exists(Pesanan::class, 'user')) {
             $relations[] = 'user';
         }
-        if (method_exists(Pesanan::class, 'details')) {
+        if (method_exists(Pesanan::class, 'detailPesanans')) {
+            $relations[] = 'detailPesanans.tiket';
+        } elseif (method_exists(Pesanan::class, 'details')) {
             $relations[] = 'details.tiket';
-            if (
-                class_exists(DetailPesanan::class)
-                && method_exists(DetailPesanan::class, 'eTiket')
-                && Schema::hasColumn('e_tiket', 'detail_pesanan_id')
-            ) {
-                $relations[] = 'details.eTiket';
-            }
         }
         if (method_exists(Pesanan::class, 'pembayaran')) {
             $relations[] = 'pembayaran';

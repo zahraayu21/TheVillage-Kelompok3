@@ -126,10 +126,12 @@
                     <tbody class="divide-y divide-slate-100 bg-white text-[13px]">
                         @forelse ($pesanans as $pesanan)
                             @php
-                                $details = $pesanan->relationLoaded('details') ? ($pesanan->details ?? collect()) : collect();
+                                $details = $pesanan->relationLoaded('detailPesanans')
+                                    ? ($pesanan->detailPesanans ?? collect())
+                                    : ($pesanan->relationLoaded('details') ? ($pesanan->details ?? collect()) : collect());
                                 $firstDetail = $details->first();
-                                $jumlahItem = (int) ($firstDetail->jumlah_tiket ?? $details->sum('jumlah_tiket') ?? 0);
-                                $namaItem = $firstDetail?->tiket?->nama_tiket ?? 'Tiket';
+                                $jumlahItem = (int) ($details->sum('jumlah_tiket') ?: $details->sum('jumlah') ?: $details->sum('qty') ?: 0);
+                                $namaItem = $firstDetail?->tiket?->nama_tiket ?? $firstDetail?->nama_tiket ?? 'Tiket';
                                 $extraCount = max(0, $details->count() - 1);
                                 $isLunas = $pesanan->status_pesanan === 'pembayaran_berhasil';
                                 $pesananKey = $pesanan->pesanan_id ?? $pesanan->getKey();
@@ -139,7 +141,7 @@
                                     {{ $pesanan->kode_transaksi }}
                                 </td>
                                 <td class="px-5 py-3.5 text-slate-600 whitespace-nowrap">
-                                    {{ $pesanan->user->name ?? $pesanan->user->nama ?? '-' }}
+                                    {{ $pesanan->nama_pemesan ?? $pesanan->user->nama_lengkap ?? $pesanan->user->name ?? $pesanan->user->nama ?? '-' }}
                                 </td>
                                 <td class="px-5 py-3.5 text-slate-600 whitespace-nowrap">
                                     {{ $jumlahItem }} &times; {{ $namaItem }}

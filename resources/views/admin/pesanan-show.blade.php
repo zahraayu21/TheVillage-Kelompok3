@@ -7,12 +7,14 @@
     @php
         $user = $pesanan->user;
         $pembayaran = $pesanan->relationLoaded('pembayaran') ? $pesanan->pembayaran : null;
-        $details = $pesanan->relationLoaded('details') ? ($pesanan->details ?? collect()) : collect();
+        $details = $pesanan->relationLoaded('detailPesanans')
+            ? ($pesanan->detailPesanans ?? collect())
+            : ($pesanan->relationLoaded('details') ? ($pesanan->details ?? collect()) : collect());
 
-        $namaPemesan = $user->name ?? $user->nama ?? '-';
-        $emailPemesan = $user->email ?? '-';
-        $hpPemesan = $user->no_hp ?? $user->telepon ?? $user->phone ?? '-';
-        $alamatPemesan = $user->alamat ?? $user->address ?? '-';
+        $namaPemesan = $pesanan->nama_pemesan ?? $user->nama_lengkap ?? $user->name ?? $user->nama ?? '-';
+        $emailPemesan = $pesanan->email_pemesan ?? $user->email ?? '-';
+        $hpPemesan = $pesanan->no_hp_pemesan ?? $user->no_telepon ?? $user->no_hp ?? $user->telepon ?? $user->phone ?? '-';
+        $alamatPemesan = $pesanan->alamat_pemesan ?? $user->alamat ?? $user->address ?? '-';
 
         $isLunas = $pesanan->status_pesanan === 'pembayaran_berhasil';
         $statusLabel = $isLunas ? 'Pembayaran Berhasil' : 'Menunggu Pembayaran';
@@ -38,10 +40,19 @@
             : '-';
 
         $firstETiket = $details
-            ->map(fn ($d) => $d->relationLoaded('eTiket') ? $d->eTiket : null)
+            ->map(function ($d) {
+                if ($d->relationLoaded('eTikets')) {
+                    return $d->eTikets;
+                }
+                if ($d->relationLoaded('eTiket')) {
+                    return $d->eTiket;
+                }
+                return null;
+            })
             ->flatten()
             ->filter()
-            ->first();
+            ->first()
+            ?? ($pesanan->relationLoaded('eTikets') ? $pesanan->eTikets->first() : null);
 
         $tiketUrl = $firstETiket && \Illuminate\Support\Facades\Route::has('tiket.show')
             ? route('tiket.show', $firstETiket->getKey())
@@ -90,8 +101,8 @@
                     <div class="space-y-3 text-sm">
                         @forelse ($details as $detail)
                             @php
-                                $namaTiket = $detail->tiket->nama_tiket ?? 'Tiket';
-                                $jumlah = (int) ($detail->jumlah_tiket ?? 1);
+                                $namaTiket = $detail->tiket->nama_tiket ?? $detail->nama_tiket ?? 'Tiket';
+                                $jumlah = (int) ($detail->jumlah_tiket ?? $detail->jumlah ?? $detail->qty ?? 1);
                                 $subtotal = (float) ($detail->subtotal ?? (($detail->tiket->harga ?? 0) * $jumlah));
                             @endphp
                             <div class="flex items-center justify-between gap-4">
