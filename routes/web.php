@@ -1,7 +1,9 @@
 <?php
 
-use App\Http\Controllers\Admin\TiketController as AdminTiketController;
 use App\Http\Controllers\Admin\AdminDashboardController;
+use App\Http\Controllers\Admin\AreaWisataController as AdminAreaWisataController;
+use App\Http\Controllers\Admin\FaqController as AdminFaqController;
+use App\Http\Controllers\Admin\TiketController as AdminTiketController;
 use App\Http\Controllers\Admin\ValidasiTiketController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AuthController;
@@ -16,11 +18,12 @@ use App\Http\Controllers\TiketController;
 use App\Http\Controllers\User\ETiketUserController;
 use App\Models\Tiket;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\AreaWisataController as AdminAreaWisataController;
-use App\Http\Controllers\Admin\FaqController as AdminFaqController;
+use App\Http\Controllers\ChangePasswordController;
 
 
+// ======================================================
 // HALAMAN BERANDA
+// ======================================================
 
 Route::get('/', function () {
     $tikets = Tiket::query()
@@ -50,12 +53,12 @@ Route::get('/faq', [FaqController::class, 'index'])
 Route::get('/tiket', [TiketController::class, 'index'])
     ->name('tiket.index');
 
-// Halaman Daftar E-Tiket QR Pengunjung
-// Route::get('/e-tiket', [ETiketUserController::class, 'index'])
-//     ->name('user.etiket.index');
 
-// Route::get('/e-tiket/{kode_tiket}', [ETiketUserController::class, 'show'])
-//     ->name('user.etiket.show');
+// Halaman Daftar E-Tiket QR Pengunjung
+    Route::get('/e-tiket', [ETiketUserController::class, 'index'])
+     ->name('user.etiket.index');
+     Route::get('/e-tiket/{kode_tiket}', [ETiketUserController::class, 'show'])
+     ->name('user.etiket.show');
 
 
 // ======================================================
@@ -69,21 +72,30 @@ Route::post(
 
 
 // ======================================================
-// REGISTER DAN LOGIN PENGUNJUNG
+// REGISTER, LOGIN, DAN RESET PASSWORD PENGUNJUNG
 // ======================================================
 
 Route::middleware('guest')->group(function () {
+
+    // Register
     Route::get('/register', [AuthController::class, 'showRegister'])
         ->name('register');
 
     Route::post('/register', [AuthController::class, 'register'])
         ->name('register.store');
 
+    // Login
     Route::get('/login', [AuthController::class, 'showLogin'])
         ->name('login');
 
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.store');
+    Route::get('/change-password', [ChangePasswordController::class, 'showChangePassword'])
+    ->name('password.change');
+
+    Route::post('/change-password', [ChangePasswordController::class, 'changePassword'])
+    ->middleware('throttle:6,1')
+    ->name('password.change.store');
 });
 
 
@@ -92,45 +104,38 @@ Route::middleware('guest')->group(function () {
 // ======================================================
 
 Route::middleware('auth')->group(function () {
+
     // 1. Menampilkan halaman detail tiket
     Route::get('/pesanan/tiket/{tiket}', [PemesananController::class, 'create'])
         ->name('pesanan.create');
-
 
     // 2. Menyimpan pilihan tiket sementara
     Route::post('/pesanan/data', [PemesananController::class, 'simpanPilihan'])
         ->name('pesanan.data.store');
 
-
     // 3. Menampilkan halaman data pesanan
     Route::get('/pesanan/data', [PemesananController::class, 'data'])
         ->name('pesanan.data');
-
 
     // 4. Menyimpan pesanan ke database
     Route::post('/pesanan', [PemesananController::class, 'store'])
         ->name('pesanan.store');
 
-
     // 5. Menampilkan halaman checkout
     Route::get('/pesanan/{pesanan}/checkout', [PemesananController::class, 'checkout'])
         ->name('pesanan.checkout');
-
 
     // 6. Menampilkan halaman pembayaran berhasil
     Route::get('/pesanan/{pesanan}/berhasil', [PemesananController::class, 'berhasil'])
         ->name('pesanan.berhasil');
 
-
     // 7. Menampilkan E-Tiket setelah pembayaran berhasil
     Route::get('/pesanan/{pesanan}/e-tiket', [ETiketController::class, 'index'])
         ->name('pesanan.e-tiket');
 
-
     // 8. Mengunduh E-Tiket dalam bentuk PDF
     Route::get('/pesanan/{pesanan}/e-tiket/download', [ETiketController::class, 'download'])
         ->name('pesanan.e-tiket.download');
-
 
     // 9. Membuat transaksi pembayaran Midtrans
     Route::post('/pesanan/{pesanan}/pembayaran', [PemesananController::class, 'bayar'])
@@ -158,7 +163,7 @@ Route::middleware('auth')->group(function () {
 
 
 // ======================================================
-// LOGIN & DASHBOARD / VALIDASI TIKET ADMIN (GUARD TERPISAH)
+// LOGIN, DASHBOARD, DAN VALIDASI TIKET ADMIN
 // ======================================================
 
 Route::prefix('admin')
@@ -166,6 +171,7 @@ Route::prefix('admin')
     ->group(function () {
 
         Route::middleware('guest:admin')->group(function () {
+
             Route::get('/login', [AdminAuthController::class, 'showLogin'])
                 ->name('login');
 
@@ -175,27 +181,38 @@ Route::prefix('admin')
 
         Route::middleware('auth:admin')->group(function () {
 
+            // Logout Admin
             Route::post('/logout', [AdminAuthController::class, 'logout'])
                 ->name('logout');
 
+            // Dashboard Admin
             Route::get('/dashboard', [AdminDashboardController::class, 'dashboard'])
                 ->name('dashboard');
 
-             // Master data (Anggota 4)
-             Route::patch('tiket/{tiket}/toggle-status', [AdminTiketController::class, 'toggleStatus'])
-                 ->name('tiket.toggle-status');
-             Route::resource('tiket', AdminTiketController::class)->except(['show']);
+            // Master data tiket
+            Route::patch('tiket/{tiket}/toggle-status', [AdminTiketController::class, 'toggleStatus'])
+                ->name('tiket.toggle-status');
 
+            Route::resource('tiket', AdminTiketController::class)
+                ->except(['show']);
+
+            // Daftar pesanan
             Route::get('/pesanan', [AdminDashboardController::class, 'pesananIndex'])
                 ->name('pesanan.index');
 
-            Route::resource('area-wisata', AdminAreaWisataController::class)->except(['show']);
+            // Master data area wisata
+            Route::resource('area-wisata', AdminAreaWisataController::class)
+                ->except(['show']);
 
-            Route::resource('faq', AdminFaqController::class)->except(['show']);
+            // Master data FAQ
+            Route::resource('faq', AdminFaqController::class)
+                ->except(['show']);
 
+            // Detail pesanan
             Route::get('/pesanan/{pesanan_id}', [AdminDashboardController::class, 'pesananShow'])
                 ->name('pesanan.show');
 
+            // Validasi tiket
             Route::get('/tiket-validasi', [ValidasiTiketController::class, 'index'])
                 ->name('validasi.index');
 
@@ -205,12 +222,11 @@ Route::prefix('admin')
             Route::post('/tiket-validasi/{eticket_id}/konfirmasi', [ValidasiTiketController::class, 'konfirmasiMasuk'])
                 ->name('validasi.konfirmasi');
 
+            // Laporan
             Route::get('/laporan', [AdminDashboardController::class, 'laporanIndex'])
                 ->name('laporan.index');
 
             Route::get('/laporan/export', [AdminDashboardController::class, 'laporanExport'])
                 ->name('laporan.export');
-
-        });  //penutup auth:admin
-
-    }); //penutup prefix admin
+        });
+    });

@@ -96,7 +96,6 @@
     </form>
 
     <div class="switch-page">
-        <span>Sudah punya akun?</span>
         <a href="{{ route('login') }}">Login</a>
     </div>
 @endsection

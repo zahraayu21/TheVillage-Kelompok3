@@ -57,13 +57,16 @@
             @enderror
         </div>
 
-        <div class="forgot">Lupa Kata Sandi?</div>
+        <div class="forgot">
+        <a href="{{ route('password.change') }}">
+        Ganti Kata Sandi
+         </a>
+        </div>
 
         <button class="submit-button" type="submit">Masuk</button>
     </form>
 
     <div class="switch-page">
-        <span>Belum punya akun?</span>
         <a href="{{ route('register') }}">Buat Akun</a>
     </div>
 @endsection

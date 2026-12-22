@@ -51,11 +51,12 @@ class FaqController extends Controller
             ->orderBy('urutan')
             ->get();
 
-        return view('faq.index', [
+        return view('faq.public', [
             'faqs' => $faqs,
             'kategoriAktif' => $kategoriAktif,
             'kategoriTersedia' => $kategoriTersedia,
             'kataKunci' => $kataKunci,
         ]);
+        
     }
 }
