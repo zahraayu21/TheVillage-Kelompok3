@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\ETiket;
+use App\Services\ETiketQrCode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,6 +30,14 @@ class ProfileController extends Controller
             })
             ->orderByDesc('eticket_id')
             ->get();
+
+        $qrCode = new ETiketQrCode();
+
+        foreach ($eTikets as $eTiket) {
+            $eTiket->qr_svg = $qrCode->render(
+                $eTiket->qr_code_token
+            );
+        }
 
         return view('profile.index', [
             'user' => $user,

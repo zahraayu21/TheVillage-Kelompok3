@@ -466,7 +466,7 @@
         <section class="hero" id="beranda">
             <img
                 class="hero-photo"
-                src="{{ asset('images/gambar rumah.jpeg') }}"
+                src="{{ asset('images/gambar rumah.png') }}"
                 alt="The Village Purwokerto"
             >
 

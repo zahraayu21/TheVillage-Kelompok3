@@ -305,6 +305,12 @@
                     height: auto;
                 }
 
+                .ticket-qr svg {
+                    display: block;
+                    width: 100%;
+                    height: 100%;
+                }
+
                 .ticket-info h4 {
                     margin: 0 0 8px;
                     font-size: 14px;
@@ -483,13 +489,7 @@
                         <div class="ticket-content">
 
                             <div class="ticket-qr">
-                                @if ($aktif)
-                                    QR Code
-                                @elseif ($sudahDigunakan)
-                                    Tiket Terpakai
-                                @else
-                                    Tiket Tidak Aktif
-                                @endif
+                                {!! $eTiket->qr_svg !!}
                             </div>
 
                             <div class="ticket-info">

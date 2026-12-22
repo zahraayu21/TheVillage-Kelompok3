@@ -3,13 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Pesanan;
+use App\Services\ETiketQrCode;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Barryvdh\DomPDF\Facade\Pdf;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\Image\SvgImageBackEnd;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use BaconQrCode\Writer;
 
 class ETiketController extends Controller
 {
@@ -60,16 +57,11 @@ class ETiketController extends Controller
 
     private function buatQRCode(Pesanan $pesanan): void
     {
-        $writer = new Writer(
-            new ImageRenderer(
-                new RendererStyle(250),
-                new SvgImageBackEnd()
-            )
-        );
+        $qrCode = new ETiketQrCode();
 
         foreach ($pesanan->detailPesanans as $detail) {
             foreach ($detail->eTikets as $eticket) {
-                $eticket->qr_svg = $writer->writeString(
+                $eticket->qr_svg = $qrCode->render(
                     $eticket->qr_code_token
                 );
             }

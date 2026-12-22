@@ -198,19 +198,16 @@ class PemesananController extends Controller
     }
 
     /**
-     * Menampilkan halaman pembayaran berhasil.
+     * Menangani callback Midtrans dan mengarahkan pengguna sesuai status pesanan.
      */
-    public function berhasil(Pesanan $pesanan): View|RedirectResponse
+    public function berhasil(Pesanan $pesanan): RedirectResponse
     {
         abort_unless(
             (int) $pesanan->user_id === (int) auth()->id(),
             404
         );
 
-        $pesanan->load(
-            'detailPesanans.tiket',
-            'pembayaran'
-        );
+        $pesanan->load('pembayaran');
 
         // Pastikan pembayaran sudah dikonfirmasi oleh Midtrans.
         if (
@@ -218,16 +215,11 @@ class PemesananController extends Controller
             !$pesanan->pembayaran ||
             $pesanan->pembayaran->status_pembayaran !== 'pembayaran_berhasil'
         ) {
-            return redirect()
-                ->route('pesanan.checkout', $pesanan->pesanan_id)
-                ->with(
-                    'error',
-                    'Pembayaran belum terkonfirmasi. Silakan periksa kembali status pesanan.'
-                );
+            return redirect()->route('tiket.index');
         }
 
-        return view('pesanan.berhasil', [
-            'pesanan' => $pesanan,
+        return redirect()->route('pesanan.e-tiket', [
+            'pesanan' => $pesanan->pesanan_id,
         ]);
     }
 
