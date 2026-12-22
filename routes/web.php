@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\TiketController as AdminTiketController;
 use App\Http\Controllers\Admin\ValidasiTiketController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChangePasswordController;
 use App\Http\Controllers\ETiketController;
 use App\Http\Controllers\FaqController;
 use App\Http\Controllers\MidtransNotificationController;
@@ -18,7 +19,6 @@ use App\Http\Controllers\TiketController;
 use App\Http\Controllers\User\ETiketUserController;
 use App\Models\Tiket;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\ChangePasswordController;
 
 
 // ======================================================
@@ -53,12 +53,16 @@ Route::get('/faq', [FaqController::class, 'index'])
 Route::get('/tiket', [TiketController::class, 'index'])
     ->name('tiket.index');
 
+// 1. Menampilkan halaman detail tiket (bisa diakses sebelum login)
+Route::get('/pesanan/tiket/{tiket}', [PemesananController::class, 'create'])
+    ->name('pesanan.create');
 
 // Halaman Daftar E-Tiket QR Pengunjung
-    Route::get('/e-tiket', [ETiketUserController::class, 'index'])
-     ->name('user.etiket.index');
-     Route::get('/e-tiket/{kode_tiket}', [ETiketUserController::class, 'show'])
-     ->name('user.etiket.show');
+Route::get('/e-tiket', [ETiketUserController::class, 'index'])
+    ->name('user.etiket.index');
+
+Route::get('/e-tiket/{kode_tiket}', [ETiketUserController::class, 'show'])
+    ->name('user.etiket.show');
 
 
 // ======================================================
@@ -90,12 +94,13 @@ Route::middleware('guest')->group(function () {
 
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.store');
+
     Route::get('/change-password', [ChangePasswordController::class, 'showChangePassword'])
-    ->name('password.change');
+        ->name('password.change');
 
     Route::post('/change-password', [ChangePasswordController::class, 'changePassword'])
-    ->middleware('throttle:6,1')
-    ->name('password.change.store');
+        ->middleware('throttle:6,1')
+        ->name('password.change.store');
 });
 
 
@@ -104,10 +109,6 @@ Route::middleware('guest')->group(function () {
 // ======================================================
 
 Route::middleware('auth')->group(function () {
-
-    // 1. Menampilkan halaman detail tiket
-    Route::get('/pesanan/tiket/{tiket}', [PemesananController::class, 'create'])
-        ->name('pesanan.create');
 
     // 2. Menyimpan pilihan tiket sementara
     Route::post('/pesanan/data', [PemesananController::class, 'simpanPilihan'])
