@@ -30,7 +30,6 @@
             background: #fff;
         }
 
-
         .brand-logo {
             display: block;
             width: 66px;
@@ -177,7 +176,7 @@
             width: 100%;
             height: 170px;
             object-fit: cover;
-         }
+        }
 
         .card:nth-child(2) .card-image {
             background: linear-gradient(135deg, #b6d3ad, #58855d);
@@ -202,6 +201,25 @@
             color: #777;
             font-size: 12px;
             line-height: 1.5;
+        }
+
+        .card-footer-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .card-link-detail {
+            flex-shrink: 0;
+            color: #555;
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .card-link-detail:hover {
+            color: #e94e0b;
         }
 
         .price {
@@ -476,24 +494,26 @@
                         <div class="card-body">
 
                             <h3>
-                                Tiket {{ $tiket->nama_tiket }}
+                                {{ $tiket->nama_tiket }}
                             </h3>
 
                             <p>
                                 {{ $tiket->deskripsi_singkat }}
                             </p>
 
-                            <div class="price">
-                                Rp {{ number_format((float) $tiket->harga, 0, ',', '.') }}
-                                / orang
-                            </div>
+                            <div class="card-footer-row">
+                                <div class="price">
+                                    Rp {{ number_format((float) $tiket->harga, 0, ',', '.') }}
+                                    / orang
+                                </div>
 
-                            <a
-                                class="button card-link"
-                                href="{{ route('pesanan.create', ['tiket' => $tiket->tiket_id]) }}"
-                            >
-                                Lihat Detail
-                            </a>
+                                <a
+                                    class="card-link-detail"
+                                    href="{{ route('pesanan.create', ['tiket' => $tiket->tiket_id]) }}"
+                                >
+                                    Lihat Detail →
+                                </a>
+                            </div>
 
                         </div>
                     </article>
