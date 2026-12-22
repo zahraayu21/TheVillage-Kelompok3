@@ -522,7 +522,7 @@
             <a href="{{ route('tentang-kami.index') }}">Tentang Kami</a>
             <a href="{{ route('area-wisata.index') }}">Area Wisata</a>
             <a href="{{ route('faq.index') }}">Bantuan</a>
-            <a href="{{ route('profile.edit') }}">Profil</a>
+            <a href="{{ route('profile.index') }}">Profil</a>
         </nav>
     </header>
 

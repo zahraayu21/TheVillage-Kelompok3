@@ -92,17 +92,7 @@
             color: #e94e0b;
             font-weight: 700;
         }
-
-        .profile-icon {
-            width: 27px;
-            height: 27px;
-            display: grid;
-            place-items: center;
-            border-radius: 50%;
-            background: #f1f1f1;
-            font-size: 13px;
-        }
-
+        
         /* CONTAINER */
         .container {
             width: min(100% - 50px, 1050px);
@@ -414,8 +404,8 @@
             <a href="{{ route('faq.index') }}">Bantuan</a>
         </nav>
 
-        <a class="profile-icon" href="{{ route('profile.edit') }}">
-            👤
+        <a class="profile-icon" href="{{ route('profile.index') }}">
+            Profile
         </a>
 
     </header>
