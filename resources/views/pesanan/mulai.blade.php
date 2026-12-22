@@ -74,6 +74,28 @@
             color: #e94e0b;
         }
 
+        .account-links {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+            font-size: 13px;
+        }
+
+        .account-links a:hover {
+            color: #e94e0b;
+        }
+
+        .btn-daftar {
+            display: inline-block;
+            padding: 10px 16px;
+            border: 0;
+            border-radius: 7px;
+            background: #e94e0b;
+            color: #fff !important;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
         /* CONTAINER */
         .container {
             width: min(100% - 40px, 1100px);
@@ -471,7 +493,14 @@
             <a href="{{ route('faq.index') }}">Bantuan</a>
         </nav>
 
-        <a class="profile-link" href="{{ route('profile.edit') }}">Profil</a>
+        <div class="account-links">
+            @auth
+                <a class="profile-link" href="{{ route('profile.edit') }}">Profil</a>
+            @else
+                <a href="{{ route('login') }}">Masuk</a>
+                <a class="btn-daftar" href="{{ route('register') }}">Daftar</a>
+            @endauth
+        </div>
     </header>
 
 
