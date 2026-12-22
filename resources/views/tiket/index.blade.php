@@ -83,6 +83,28 @@
             color: #df4b0b;
         }
 
+        a.profile-button {
+            display: inline-flex;
+            min-width: 82px;
+            min-height: 40px;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 14px;
+            border: 1px solid #e94e0b;
+            border-radius: 10px;
+            background: #fff;
+            color: #e94e0b;
+            font-size: 15px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background .2s ease;
+        }
+
+        a.profile-button:hover {
+            background: #fff3ed;
+            color: #e94e0b;
+        }
+
         /* Konten Utama */
         .container {
             width: min(100% - 40px, 1150px);
@@ -299,20 +321,22 @@
             grid-template-columns: 1.1fr .8fr .9fr 1fr;
             gap: 28px;
             padding: 26px max(5%, calc((100% - 1200px) / 2));
-            border-top: 1px solid #eee;
-            color: #777;
+            border-top: 1px solid rgba(255, 255, 255, .25);
+            background: #DF520E;
+            color: #fff;
             font-size: 11px;
         }
 
         footer strong {
             display: block;
             margin-bottom: 9px;
-            color: #333;
+            color: #fff;
         }
 
         footer a {
             display: block;
             margin: 6px 0;
+            color: #fff;
         }
 
         .footer-logo {
@@ -329,7 +353,7 @@
         .footer-copyright {
             grid-column: 1 / -1;
             padding-top: 12px;
-            border-top: 1px solid #eee;
+            border-top: 1px solid rgba(255, 255, 255, .25);
         }
 
         /* Responsive */
@@ -410,7 +434,7 @@
 
         <div class="account-links">
             @auth
-                <a class="button outline" href="{{ route('profile.index') }}">
+                <a class="profile-button" href="{{ route('profile.index') }}">
                     Profil
                 </a>
             @else

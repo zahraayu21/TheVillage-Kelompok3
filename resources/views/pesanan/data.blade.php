@@ -64,6 +64,28 @@
             color: #e94e0b;
         }
 
+        a.profile-button {
+            display: inline-flex;
+            min-width: 82px;
+            min-height: 40px;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 14px;
+            border: 1px solid #e94e0b;
+            border-radius: 10px;
+            background: #fff;
+            color: #e94e0b;
+            font-size: 15px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background .2s ease;
+        }
+
+        a.profile-button:hover {
+            background: #fff3ed;
+            color: #e94e0b;
+        }
+
         /* CONTAINER */
         .container {
             width: min(1120px, calc(100% - 48px));
@@ -434,13 +456,14 @@
             flex-wrap: wrap;
             gap: 20px;
             padding: 28px 7%;
-            border-top: 1px solid #eee;
-            color: #777;
+            border-top: 1px solid rgba(255, 255, 255, .25);
+            background: #DF520E;
+            color: #fff;
             font-size: 11px;
         }
 
         .footer-brand {
-            color: #e94e0b;
+            color: #fff;
             font-weight: 700;
             font-size: 15px;
         }
@@ -522,7 +545,7 @@
             <a href="{{ route('tentang-kami.index') }}">Tentang Kami</a>
             <a href="{{ route('area-wisata.index') }}">Area Wisata</a>
             <a href="{{ route('faq.index') }}">Bantuan</a>
-            <a href="{{ route('profile.index') }}">Profil</a>
+            <a class="profile-button" href="{{ route('profile.index') }}">Profil</a>
         </nav>
     </header>
 

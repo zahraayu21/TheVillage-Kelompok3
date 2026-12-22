@@ -92,6 +92,28 @@
             color: #e94e0b;
             font-weight: 700;
         }
+
+        a.profile-button {
+            display: inline-flex;
+            min-width: 82px;
+            min-height: 40px;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 14px;
+            border: 1px solid #e94e0b;
+            border-radius: 10px;
+            background: #fff;
+            color: #e94e0b;
+            font-size: 15px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background .2s ease;
+        }
+
+        a.profile-button:hover {
+            background: #fff3ed;
+            color: #e94e0b;
+        }
         
         /* CONTAINER */
         .container {
@@ -319,13 +341,14 @@
             flex-wrap: wrap;
             gap: 35px;
             padding: 30px 7%;
-            border-top: 1px solid #eee;
-            color: #777;
+            border-top: 1px solid rgba(255, 255, 255, .25);
+            background: #DF520E;
+            color: #fff;
             font-size: 11px;
         }
 
         .footer-brand {
-            color: #e94e0b;
+            color: #fff;
             font-size: 15px;
             font-weight: 800;
         }
@@ -338,7 +361,7 @@
         .footer-column strong {
             display: block;
             margin-bottom: 10px;
-            color: #333;
+            color: #fff;
         }
 
         .footer-column span {
@@ -404,8 +427,8 @@
             <a href="{{ route('faq.index') }}">Bantuan</a>
         </nav>
 
-        <a class="profile-icon" href="{{ route('profile.index') }}">
-            Profile
+        <a class="profile-button" href="{{ route('profile.index') }}">
+            Profil
         </a>
 
     </header>

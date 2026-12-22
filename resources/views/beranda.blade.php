@@ -67,6 +67,28 @@
             color: #e94e0b;
         }
 
+        a.profile-button {
+            display: inline-flex;
+            min-width: 82px;
+            min-height: 40px;
+            align-items: center;
+            justify-content: center;
+            padding: 6px 14px;
+            border: 1px solid #e94e0b;
+            border-radius: 10px;
+            background: #fff;
+            color: #e94e0b;
+            font-size: 15px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: background .2s ease;
+        }
+
+        a.profile-button:hover {
+            background: #fff3ed;
+            color: #e94e0b;
+        }
+
         .container {
             width: min(100% - 40px, 1150px);
             margin: 0 auto;
@@ -336,20 +358,22 @@
             gap: 28px;
             margin-top: 25px;
             padding: 28px 7%;
-            border-top: 1px solid #eee;
-            color: #777;
+            border-top: 1px solid rgba(255, 255, 255, .25);
+            background: #DF520E;
+            color: #fff;
             font-size: 12px;
         }
 
         footer strong {
             display: block;
             margin-bottom: 9px;
-            color: #333;
+            color: #fff;
         }
 
         footer a:not(.footer-brand) {
             display: block;
             margin: 6px 0;
+            color: #fff;
         }
 
         .footer-brand img {
@@ -366,7 +390,7 @@
         .footer-copyright {
             grid-column: 1 / -1;
             padding-top: 12px;
-            border-top: 1px solid #eee;
+            border-top: 1px solid rgba(255, 255, 255, .25);
             font-size: 11px;
         }
 
@@ -426,7 +450,7 @@
 
         <div class="account-links">
             @auth
-                <a href="{{ route('profile.index') }}">Profil</a>
+                <a class="profile-button" href="{{ route('profile.index') }}">Profil</a>
             @else
                 <a href="{{ route('login') }}">Masuk</a>
                 <a class="button" href="{{ route('register') }}">Daftar</a>
