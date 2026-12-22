@@ -215,7 +215,12 @@ class PemesananController extends Controller
             !$pesanan->pembayaran ||
             $pesanan->pembayaran->status_pembayaran !== 'pembayaran_berhasil'
         ) {
-            return redirect()->route('tiket.index');
+            return redirect()
+                ->route('pesanan.checkout', $pesanan->pesanan_id)
+                ->with(
+                    'error',
+                    'Pembayaran belum terkonfirmasi oleh Midtrans. Silakan tunggu beberapa saat lalu muat ulang.'
+                );
         }
 
         return redirect()->route('pesanan.e-tiket', [
@@ -516,7 +521,7 @@ class PemesananController extends Controller
             $totalPembayaran += $subtotal;
         }
 
-        // Simpan pesanan dan detail dalam satu transaksi database.
+        // Simpan pesanan, detail, dan record pembayaran awal dalam satu transaksi.
         $pesanan = DB::transaction(function () use (
             $validated,
             $tanggalKunjungan,
@@ -544,11 +549,17 @@ class PemesananController extends Controller
                 $pesanan->detailPesanans()->create($detail);
             }
 
+            $pesanan->pembayaran()->create([
+                'metode_pembayaran' => 'QRIS',
+                'jumlah_bayar' => (int) round($totalPembayaran),
+                'status_pembayaran' => 'menunggu_pembayaran',
+            ]);
+
             return $pesanan;
         });
 
         // Muat relasi untuk halaman checkout.
-        $pesanan->load('detailPesanans.tiket');
+        $pesanan->load('detailPesanans.tiket', 'pembayaran');
 
         // Hapus data draft setelah berhasil disimpan.
         session()->forget('pesanan_draft');

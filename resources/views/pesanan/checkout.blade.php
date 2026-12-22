@@ -427,7 +427,7 @@
             <a href="{{ route('faq.index') }}">Bantuan</a>
         </nav>
 
-        <a class="profile-button" href="{{ route('profile.index') }}">
+        <a class="profile-button" href="{{ route('profile.edit') }}">
             Profil
         </a>
 

@@ -241,7 +241,7 @@
             border-color: #e94e0b;
         }
 
-        /* QUANTITY INPUT WITH - AND + BUTTONS */
+        /* QUANTITY INPUT */
         .qty-wrapper {
             display: flex;
             align-items: center;
@@ -371,7 +371,7 @@
             line-height: 1.5;
         }
 
-        /* ACTIONS BELOW RIGHT CARD */
+        /* ACTIONS */
         .actions {
             display: flex;
             justify-content: flex-end;
@@ -406,7 +406,7 @@
             opacity: 0.9;
         }
 
-        /* FOOTER (WARNA ASLI) */
+        /* FOOTER */
         footer {
             display: grid;
             grid-template-columns: 1.3fr .9fr 1.1fr 1.1fr;
@@ -509,7 +509,9 @@
 
         <div class="account-links">
             @auth
-                <a class="profile-button" href="{{ route('profile.index') }}">Profil</a>
+                <a class="profile-button" href="{{ route('profile.edit') }}">
+                    Profil
+                </a>
             @else
                 <a href="{{ route('login') }}">Masuk</a>
                 <a class="btn-daftar" href="{{ route('register') }}">Daftar</a>
@@ -591,7 +593,6 @@
         >
             @csrf
 
-            <!-- Identitas tiket yang dipilih -->
             <input
                 type="hidden"
                 name="items[{{ $tiket->tiket_id }}][dipilih]"
@@ -600,11 +601,12 @@
 
             <div class="ticket-detail">
 
-                <!-- KOLOM KIRI: JUDUL, FOTO, & INFORMASI PESANAN -->
+                <!-- KOLOM KIRI -->
                 <div class="left-column">
 
                     <div class="left-header">
                         <h1>{{ $tiket->nama_tiket }}</h1>
+
                         <p>
                             {{ $tiket->deskripsi_singkat }}
                         </p>
@@ -650,8 +652,23 @@
                                 >
 
                                 <div class="qty-controls">
-                                    <button type="button" class="qty-btn" onclick="ubahJumlah(-1)" aria-label="Kurangi jumlah tiket">−</button>
-                                    <button type="button" class="qty-btn" onclick="ubahJumlah(1)" aria-label="Tambah jumlah tiket">+</button>
+                                    <button
+                                        type="button"
+                                        class="qty-btn"
+                                        onclick="ubahJumlah(-1)"
+                                        aria-label="Kurangi jumlah tiket"
+                                    >
+                                        −
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="qty-btn"
+                                        onclick="ubahJumlah(1)"
+                                        aria-label="Tambah jumlah tiket"
+                                    >
+                                        +
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -660,7 +677,7 @@
                 </div>
 
 
-                <!-- KOLOM KANAN: KARTU DETAIL & TOMBOL AKSI -->
+                <!-- KOLOM KANAN -->
                 <div class="right-column">
 
                     <div class="right-card">
@@ -736,6 +753,7 @@
 
         <div>
             <strong>Navigasi</strong>
+
             <a href="{{ route('home') }}">Beranda</a>
             <a href="{{ route('tiket.index') }}">Tiket</a>
             <a href="{{ route('tentang-kami.index') }}">Tentang Kami</a>
@@ -763,11 +781,13 @@
 
     </footer>
 
+
     <script>
         function ubahJumlah(delta) {
             const input = document.getElementById('jumlah_tiket');
             const nilaiSekarang = parseInt(input.value, 10) || 1;
             const nilaiBaru = Math.max(1, nilaiSekarang + delta);
+
             input.value = nilaiBaru;
         }
     </script>

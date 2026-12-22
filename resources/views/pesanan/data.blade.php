@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -11,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <style>
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
         }
 
@@ -545,7 +544,7 @@
             <a href="{{ route('tentang-kami.index') }}">Tentang Kami</a>
             <a href="{{ route('area-wisata.index') }}">Area Wisata</a>
             <a href="{{ route('faq.index') }}">Bantuan</a>
-            <a class="profile-button" href="{{ route('profile.index') }}">Profil</a>
+            <a class="profile-button" href="{{ route('profile.edit') }}">Profil</a>
         </nav>
     </header>
 
