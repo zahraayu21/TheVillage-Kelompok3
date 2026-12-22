@@ -5,9 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\ETiket;
 use App\Models\Pembayaran;
 use App\Models\Pesanan;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class MidtransNotificationController extends Controller
@@ -15,6 +16,10 @@ class MidtransNotificationController extends Controller
     public function handle(Request $request): JsonResponse
     {
         $notification = $request->all();
+
+        Log::info('MIDTRANS WEBHOOK MASUK', [
+            'payload' => $notification,
+        ]);
 
         $orderId = $notification['order_id'] ?? null;
         $statusCode = $notification['status_code'] ?? null;
@@ -28,6 +33,13 @@ class MidtransNotificationController extends Controller
             $grossAmount === null || $grossAmount === '' ||
             $signatureKey === null || $signatureKey === ''
         ) {
+            Log::warning('MIDTRANS DATA TIDAK LENGKAP', [
+                'order_id' => $orderId,
+                'status_code' => $statusCode,
+                'gross_amount' => $grossAmount,
+                'has_signature' => !empty($signatureKey),
+            ]);
+
             return response()->json([
                 'message' => 'Data notifikasi tidak lengkap.',
             ], 400);
@@ -39,6 +51,8 @@ class MidtransNotificationController extends Controller
         );
 
         if (!$signatureSecretKey) {
+            Log::error('MIDTRANS SIGNATURE SECRET KEY KOSONG');
+
             return response()->json([
                 'message' => 'Konfigurasi Signature Secret Key tidak ditemukan.',
             ], 500);
@@ -51,6 +65,14 @@ class MidtransNotificationController extends Controller
         );
 
         if (!hash_equals($expectedSignature, (string) $signatureKey)) {
+            Log::warning('MIDTRANS SIGNATURE INVALID', [
+                'expected' => $expectedSignature,
+                'received' => $signatureKey,
+                'order_id' => $orderId,
+                'gross_amount' => $grossAmount,
+                'status_code' => $statusCode,
+            ]);
+
             return response()->json([
                 'message' => 'Signature tidak valid.',
             ], 401);
@@ -63,6 +85,10 @@ class MidtransNotificationController extends Controller
         )->first();
 
         if (!$pesanan) {
+            Log::warning('MIDTRANS PESANAN TIDAK DITEMUKAN', [
+                'order_id' => $orderId,
+            ]);
+
             return response()->json([
                 'message' => 'Pesanan tidak ditemukan.',
             ], 404);
@@ -80,6 +106,14 @@ class MidtransNotificationController extends Controller
             $orderAmount === null ||
             $notificationAmount !== $orderAmount
         ) {
+            Log::warning('MIDTRANS NOMINAL TIDAK SESUAI', [
+                'order_id' => $orderId,
+                'gross_amount' => $grossAmount,
+                'notification_cents' => $notificationAmount,
+                'total_pembayaran' => $pesanan->total_pembayaran,
+                'order_cents' => $orderAmount,
+            ]);
+
             return response()->json([
                 'message' => 'Nominal pembayaran tidak sesuai.',
             ], 422);
@@ -126,6 +160,13 @@ class MidtransNotificationController extends Controller
                 $paymentAmount === null ||
                 $paymentAmount !== $orderAmount
             ) {
+                Log::warning('MIDTRANS NOMINAL PEMBAYARAN TIDAK SESUAI', [
+                    'order_id' => $orderId,
+                    'jumlah_bayar' => $pembayaran->jumlah_bayar,
+                    'payment_cents' => $paymentAmount,
+                    'order_cents' => $orderAmount,
+                ]);
+
                 return 'amount_mismatch';
             }
 
@@ -189,11 +230,25 @@ class MidtransNotificationController extends Controller
                 $pesanan->save();
 
             } else {
+                Log::info('MIDTRANS STATUS DIABAIKAN', [
+                    'order_id' => $orderId,
+                    'transaction_status' => $transactionStatus,
+                    'status_code' => $statusCode,
+                    'fraud_status' => $fraudStatus,
+                ]);
+
                 return 'ignored';
             }
 
             return 'processed';
         });
+
+        Log::info('MIDTRANS HASIL PROSES', [
+            'order_id' => $orderId,
+            'result' => $result,
+            'transaction_status' => $transactionStatus,
+            'status_code' => $statusCode,
+        ]);
 
         // Respons berdasarkan hasil pemrosesan.
         if ($result === 'not_found') {
