@@ -397,7 +397,7 @@
 
     <main class="container">
         <div class="breadcrumb">Beranda / Profil / Edit Profil</div>
-        <a href="{{ route('profile.index') }}" class="back-button">
+        <a href="{{ route('profile.edit') }}" class="back-button">
             &larr; Kembali ke Profil
         </a>
         <h2>Edit Profil</h2>

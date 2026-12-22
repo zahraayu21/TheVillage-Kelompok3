@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -332,7 +332,7 @@
 
         <div class="account-links">
             @auth
-                <a class="profile-button" href="{{ route('profile.index') }}">Profil</a>
+                <a class="profile-button" href="{{ route('profile.edit') }}">Profil</a>
             @else
                 <a href="{{ route('login') }}">Masuk</a>
                 <a class="button" href="{{ route('register') }}">Daftar</a>

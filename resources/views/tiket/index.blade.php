@@ -434,7 +434,8 @@
 
         <div class="account-links">
             @auth
-                <a class="profile-button" href="{{ route('profile.index') }}">
+                <!-- DIPERBAIKI: profile.index menjadi profile.edit -->
+                <a class="profile-button" href="{{ route('profile.edit') }}">
                     Profil
                 </a>
             @else
