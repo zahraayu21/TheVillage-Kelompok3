@@ -147,12 +147,17 @@ Route::middleware('auth')->group(function () {
     // PROFIL PENGUNJUNG
     // ==================================================
 
-    Route::get('/profil', [ProfileController::class, 'edit'])
-        ->name('profile.edit');
+    // Halaman utama profil
+        Route::get('/profil', [ProfileController::class, 'index'])
+            ->name('profile.index');
 
-    Route::put('/profil', [ProfileController::class, 'update'])
-        ->name('profile.update');
+        // Halaman edit profil
+        Route::get('/profil/edit', [ProfileController::class, 'edit'])
+            ->name('profile.edit');
 
+        // Menyimpan perubahan profil
+        Route::put('/profil', [ProfileController::class, 'update'])
+            ->name('profile.update');
 
     // ==================================================
     // LOGOUT PENGUNJUNG
